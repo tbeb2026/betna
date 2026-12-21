@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js App Router, NestJS, Prisma/PostgreSQL, TypeScript, Vitest, Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-11-06-betna-mvp-design.md`
+**Spec:** `docs/internal/planning/specs/2026-11-06-betna-mvp-design.md`
 
 ## Global Constraints
 
