@@ -79,6 +79,8 @@ jobs:
           }
           owner_token=$(auth_token critical-owner@betna.example | node -e 'let s=""; process.stdin.on("data", d => s += d).on("end", () => process.stdout.write(JSON.parse(s).session.token))')
           admin_token=$(auth_token critical-admin@betna.example | node -e 'let s=""; process.stdin.on("data", d => s += d).on("end", () => process.stdout.write(JSON.parse(s).session.token))')
+          echo "::add-mask::$owner_token"
+          echo "::add-mask::$admin_token"
           echo "BETNA_E2E_OWNER_TOKEN=$owner_token" >> "$GITHUB_ENV"
           echo "BETNA_E2E_ADMIN_TOKEN=$admin_token" >> "$GITHUB_ENV"
       - run: pnpm test
