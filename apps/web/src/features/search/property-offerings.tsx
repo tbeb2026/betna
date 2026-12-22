@@ -15,17 +15,17 @@ export function resolveSelectedMode(modes: string[], selectedMode: string) {
   return modes.includes(selectedMode) ? selectedMode : modes[0] ?? "SHORT_STAY";
 }
 
-export function PropertyOfferings({ offerings }: { offerings: Offering[] }) {
+export function PropertyOfferings({ offerings, mode, onModeChange }: { offerings: Offering[]; mode?: string; onModeChange?: (mode: string) => void }) {
   const t = useTranslations("publicProperty");
   const modes = useMemo(() => [...new Set(offerings.map((offering) => offering.mode))], [offerings]);
   const [selectedMode, setSelectedMode] = useState(modes[0] ?? "SHORT_STAY");
-  const activeMode = resolveSelectedMode(modes, selectedMode);
+  const activeMode = resolveSelectedMode(modes, mode ?? selectedMode);
   const selected = offerings.filter((offering) => offering.mode === activeMode);
   return (
     <div>
       <div className="mode-switch" aria-label={t("rentalMode")}>
         {(["SHORT_STAY", "LONG_TERM"] as const).filter((mode) => modes.includes(mode)).map((mode) => (
-          <button key={mode} className="button" type="button" aria-pressed={activeMode === mode} onClick={() => setSelectedMode(mode)}>
+          <button key={mode} className="button" type="button" aria-pressed={activeMode === mode} onClick={() => { setSelectedMode(mode); onModeChange?.(mode); }}>
             {mode === "LONG_TERM" ? t("longTerm") : t("shortStay")}
           </button>
         ))}

@@ -23,6 +23,7 @@ export interface AuthResult {
     phone?: string | null;
     preferredLocale: string;
     roles: string[];
+    mustChangePassword?: boolean;
   };
   session: Awaited<ReturnType<SessionService["create"]>>;
 }
@@ -32,6 +33,8 @@ interface AuthUserRecord {
   email?: string | null;
   phone?: string | null;
   passwordHash?: string | null;
+  mustChangePassword?: boolean;
+  passwordVersion?: number;
   status: string;
   emailVerified?: boolean;
   phoneVerified?: boolean;
@@ -373,6 +376,24 @@ export class AuthService {
     return this.sessionService.validate(token);
   }
 
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+    if (newPassword.trim().length < 12 || newPassword.length > 200 || newPassword === currentPassword) {
+      throw new BadRequestException("Choose a different password of 12–200 characters");
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({ where: { id: userId } });
+      if (!user || user.status !== "ACTIVE" || !user.passwordHash || !(await AuthService.verifyPassword(currentPassword, user.passwordHash))) {
+        throw new AuthenticationError("Current password is incorrect");
+      }
+      const passwordHash = await AuthService.hashPassword(newPassword);
+      const updated = await tx.user.updateMany({ where: { id: userId, passwordHash: user.passwordHash, status: "ACTIVE" }, data: { passwordHash, mustChangePassword: false, passwordVersion: { increment: 1 } } });
+      if (updated.count !== 1) throw new AuthenticationError("Password changed; sign in again");
+      await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.auditEvent.create({ data: { actorId: userId, action: "PASSWORD_CHANGED", entityType: "User", entityId: userId } });
+      return { success: true };
+    });
+  }
+
   private async issueSession(user: AuthUserRecord): Promise<AuthResult> {
     const roles = (user.roles ?? [])
       .map((entry) =>
@@ -387,9 +408,10 @@ export class AuthService {
       user.id,
       roles,
       territoryIds,
+      user.passwordVersion ?? 0,
     );
     return {
-      user: { id: user.id, email: user.email, phone: user.phone, preferredLocale: normalizeNotificationLocale(user.preferredLocale), roles },
+      user: { id: user.id, email: user.email, phone: user.phone, preferredLocale: normalizeNotificationLocale(user.preferredLocale), roles, mustChangePassword: user.mustChangePassword === true },
       session,
     };
   }

@@ -3,6 +3,39 @@ import { NotificationEvent, NotificationService } from "./notifications.service"
 import { ChannelAdapter } from "./channel.adapter";
 
 describe("NotificationService", () => {
+  it.each(["revoked", "accepted", "expired", "missing", "suspended", "password-change", "not-admin", "recipient-mismatch", "valid", "database-error"])("checks %s staff invitations before handing email to the provider", async (state) => {
+    const row: any = { id: "mail", idempotencyKey: "staff-invitation:00000000-0000-4000-8000-000000000001", event: "STAFF_INVITED", channel: "EMAIL", status: "QUEUED", recipientEmail: "staff@example.test", attempts: 0 };
+    const invitation = { email: "staff@example.test", revokedAt: null, acceptedAt: null, expiresAt: new Date(Date.now() + 60000), inviter: { status: "ACTIVE", mustChangePassword: false, roles: [{ role: { name: "ADMIN" } }] } } as any;
+    if (state === "revoked") invitation.revokedAt = new Date();
+    if (state === "accepted") invitation.acceptedAt = new Date();
+    if (state === "expired") invitation.expiresAt = new Date(0);
+    if (state === "suspended") invitation.inviter.status = "SUSPENDED";
+    if (state === "password-change") invitation.inviter.mustChangePassword = true;
+    if (state === "not-admin") invitation.inviter.roles = [{ role: { name: "OWNER" } }];
+    if (state === "recipient-mismatch") invitation.email = "someone-else@example.test";
+    const store = {
+      findMany: async () => ["QUEUED", "FAILED"].includes(row.status) ? [row] : [],
+      updateMany: async ({ where, data }: any) => {
+        if (where.processingToken && where.processingToken !== row.processingToken) return { count: 0 };
+        Object.assign(row, data, { attempts: data.attempts ? row.attempts + 1 : row.attempts });
+        return { count: 1 };
+      },
+    };
+    const sends = vi.fn(async () => undefined);
+    const service = new NotificationService({ notification: store, staffInvitation: { findUnique: async () => {
+      if (state === "database-error") throw new Error("database unavailable");
+      return state === "missing" ? null : invitation;
+    } } } as any, [{ channel: "EMAIL", send: sends }]);
+    await service.retryFailed();
+    expect(sends).toHaveBeenCalledTimes(state === "valid" ? 1 : 0);
+    expect(row.status).toBe(state === "valid" ? "SENT" : state === "database-error" ? "FAILED" : "CANCELLED");
+    if (!["valid", "database-error"].includes(state)) {
+      expect(row.processingToken).toBeNull();
+      expect(row.nextAttemptAt).toBeNull();
+      await service.retryFailed();
+      expect(sends).not.toHaveBeenCalled();
+    }
+  });
   it("localizes each recipient from their preference without changing the event key", async () => {
     const sends = vi.fn().mockResolvedValue(undefined);
     const service = new NotificationService({} as any, [{ channel: "EMAIL", send: sends }]);

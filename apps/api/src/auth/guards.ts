@@ -4,6 +4,7 @@ import {
   Injectable,
   SetMetadata,
   UnauthorizedException,
+  ForbiddenException,
 } from "@nestjs/common";
 import { AuthService } from "./auth.service";
 
@@ -12,6 +13,13 @@ export const TERRITORY_SCOPED_KEY = "betna:territory-scoped";
 
 const roleMetadata = new WeakMap<object, string[]>();
 const territoryMetadata = new WeakSet<object>();
+const passwordChangeMetadata = new WeakSet<object>();
+
+export function AllowPasswordChange(): MethodDecorator & ClassDecorator {
+  return (target: object, _key?: string | symbol, descriptor?: PropertyDescriptor) => {
+    passwordChangeMetadata.add(descriptor?.value ?? target);
+  };
+}
 
 export function Roles(...roles: string[]): MethodDecorator & ClassDecorator {
   return (
@@ -95,10 +103,13 @@ export class AuthSessionGuard implements CanActivate {
         roles: session.roles,
         territoryIds: session.territoryIds,
       };
-      return true;
     } catch {
       throw new UnauthorizedException("Session is invalid or expired");
     }
+    if (request.session.mustChangePassword && !passwordChangeMetadata.has(context.getHandler()) && !passwordChangeMetadata.has(context.getClass())) {
+      throw new ForbiddenException("Password change required");
+    }
+    return true;
   }
 }
 

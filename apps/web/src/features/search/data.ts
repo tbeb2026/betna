@@ -1,4 +1,4 @@
-import { createApiClient } from "../../lib/api-client";
+import { ApiError, createApiClient } from "../../lib/api-client";
 import type { PublicProperty } from "./property-card";
 
 export type PublicSearchParams = Record<string, string | undefined>;
@@ -10,15 +10,16 @@ function queryString(params: PublicSearchParams) {
 }
 
 export async function getPublicProperties(params: PublicSearchParams = {}) {
-  try {
-    const query = queryString(params);
-    return await createApiClient().get<PublicProperty[]>(`/public/properties${query ? `?${query}` : ""}`);
-  } catch { return []; }
+  const query = queryString(params);
+  return createApiClient().get<PublicProperty[]>(`/public/properties${query ? `?${query}` : ""}`);
 }
 
 export async function getPublicProperty(slug: string, locale: string) {
   try { return await createApiClient().get<PublicProperty>(`/public/properties/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`); }
-  catch { return null; }
+  catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /** Fetch every public page for build-independent sitemap generation. */

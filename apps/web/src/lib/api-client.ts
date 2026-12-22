@@ -11,7 +11,11 @@ export type ApiEnvironment = {
   NODE_ENV?: string;
 };
 
-export function getApiBaseUrl(environment: ApiEnvironment = process.env) {
+export function getApiBaseUrl(environment: ApiEnvironment = {
+  API_INTERNAL_URL: typeof window === "undefined" ? process.env.API_INTERNAL_URL : undefined,
+  NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+  NODE_ENV: process.env.NODE_ENV,
+}) {
   const internal = environment.API_INTERNAL_URL?.trim();
   const publicUrl = environment.NEXT_PUBLIC_API_URL?.trim();
   const configured = internal || publicUrl;
@@ -57,7 +61,7 @@ export class ApiClient {
 
   constructor(options: ApiClientOptions = {}) {
     this.baseUrl = getApiBaseUrl({
-      API_INTERNAL_URL: options.baseUrl,
+      API_INTERNAL_URL: options.baseUrl ?? (typeof window === "undefined" ? process.env.API_INTERNAL_URL : undefined),
       NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
       NODE_ENV: process.env.NODE_ENV,
     });
@@ -76,6 +80,7 @@ export class ApiClient {
       {
         ...init,
         headers,
+        signal: init.signal ?? AbortSignal.timeout(10_000),
       },
     );
     const text = await response.text();

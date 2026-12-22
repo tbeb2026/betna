@@ -2,6 +2,9 @@
 
 Betna is a trust-first property marketplace for Kenya and Uganda. This repository is a pnpm/Turborepo TypeScript monorepo with a Next.js web app, a NestJS API, and shared contracts, UI, and configuration packages.
 
+For a quick map of where code and documentation belong, see
+[ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Requirements
 
 - Node.js 22+

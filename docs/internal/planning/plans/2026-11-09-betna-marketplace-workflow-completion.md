@@ -8,7 +8,7 @@
 
 **Tech Stack:** NestJS, Next.js App Router, Prisma/PostgreSQL, class-validator, Vitest, Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-11-06-betna-mvp-design.md`
+**Spec:** `docs/internal/planning/specs/2026-11-06-betna-mvp-design.md`
 
 ## Global Constraints
 
