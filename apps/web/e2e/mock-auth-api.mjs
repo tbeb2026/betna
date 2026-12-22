@@ -4,6 +4,11 @@ import http from "node:http";
 
 const port = Number(process.env.MOCK_API_PORT ?? 4400);
 const upstream = process.env.BETNA_E2E_UPSTREAM_API ?? "http://127.0.0.1:4000";
+const staffInvitations = Array.from({ length: 101 }, (_, index) => ({
+  id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+  email: index === 100 ? "old-pending@example.test" : `staff-${index}@example.test`,
+  role: "ADMIN", territoryIds: [], expiresAt: new Date(Date.now() + 86400000).toISOString(),
+}));
 
 function testSessionToken() {
   const payload = Buffer.from(JSON.stringify({
@@ -53,9 +58,67 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
+  if (request.method === "POST" && url.pathname === "/auth/password/change") {
+    const body = await readBody(request);
+    json(response, body.currentPassword === "Temporary-test-password-42" && body.newPassword.length >= 12 ? 200 : 400, { success: true });
+    return;
+  }
+  if (request.method === "POST" && url.pathname === "/auth/staff/accept-invitation") {
+    const body = await readBody(request);
+    json(response, body.token === "a".repeat(43) && body.password.length >= 12 && !body.role ? 200 : 400, { success: true });
+    return;
+  }
+  if (url.pathname === "/admin/staff/territories") {
+    json(response, 200, [{ id: "11111111-1111-4111-8111-111111111111", name: "Nairobi", country: { name: "Kenya" } }]);
+    return;
+  }
+  if (url.pathname === "/admin/staff/invitations") {
+    if (request.method === "POST") {
+      const body = await readBody(request);
+      if (body.role === "VERIFIER" && !body.territoryIds?.length) { json(response, 400, { message: "Territory required" }); return; }
+      const invitation = { ...body, id: `invite-${staffInvitations.length}`, expiresAt: new Date(Date.now() + 86400000).toISOString() };
+      staffInvitations.unshift(invitation);
+      json(response, 201, invitation);
+    } else {
+      const cursor = url.searchParams.get("cursor");
+      const start = cursor ? staffInvitations.findIndex((item) => item.id === cursor) + 1 : 0;
+      const items = staffInvitations.slice(start, start + 100);
+      json(response, 200, { items, nextCursor: staffInvitations.length > start + 100 ? items.at(-1).id : null });
+    }
+    return;
+  }
+  if (request.method === "POST" && /^\/admin\/staff\/invitations\/[^/]+\/revoke$/.test(url.pathname)) {
+    const invitation = staffInvitations.find((item) => item.id === url.pathname.split("/")[4]);
+    if (invitation) invitation.revokedAt = new Date().toISOString();
+    json(response, invitation ? 200 : 404, { success: Boolean(invitation) });
+    return;
+  }
+
+  // Explicit UI-only mode; the critical-flow suite continues to use the real API.
+  if (process.env.BETNA_E2E_PUBLIC_FIXTURES === "1" && process.env.BETNA_CRITICAL_FLOW_E2E !== "1" && request.method === "GET" && url.pathname.startsWith("/public/properties")) {
+    const property = {
+      id: "11111111-1111-4111-8111-111111111111",
+      slug: "verified-kilimani-home", title: "Verified Kilimani home", description: "A verified place in Nairobi",
+      category: "residential", status: "PUBLISHED", locale: "en", availableLocales: ["en"],
+      location: { country: "KE", city: "Nairobi", label: "Kilimani", latitude: -1.29, longitude: 36.78 },
+      offerings: [
+        { id: "22222222-2222-4222-8222-222222222222", mode: "SHORT_STAY", currency: "KES", basePrice: 5000 },
+        { id: "33333333-3333-4333-8333-333333333333", mode: "LONG_TERM", currency: "KES", basePrice: 100000 },
+      ], media: [], verification: { badge: "VERIFIED_BY_BETNA" },
+    };
+    if (url.pathname === "/public/properties") json(response, 200, [property]);
+    else if (url.pathname === `/public/properties/${property.slug}`) json(response, 200, property);
+    else json(response, 404, { message: "Property not found" });
+    return;
+  }
+
   if (request.method === "POST" && url.pathname === "/auth/owner/phone-otp/request") {
     await readBody(request);
     json(response, 200, { expiresAt: new Date(Date.now() + 300_000).toISOString() });
+    return;
+  }
+  if (request.method === "POST" && url.pathname === "/auth/session/revoke") {
+    json(response, 200, { revoked: true });
     return;
   }
   if (request.method === "POST" && url.pathname === "/auth/owner/email-verification/request") {

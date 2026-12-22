@@ -49,7 +49,7 @@ test("critical inquiry-to-commission flow stays observable end to end", async ({
   await page.getByLabel("Name").fill("Critical Flow Guest");
   await page.getByLabel("Email").fill(`critical-${Date.now()}@example.test`);
   await page.getByLabel("Phone or WhatsApp").fill("+254711111111");
-  await page.getByLabel("Rental mode").selectOption("LONG_TERM");
+  await page.getByRole("combobox", { name: "Rental mode" }).selectOption("LONG_TERM");
   await page
     .getByLabel("Message")
     .fill("Please confirm this place is available.");

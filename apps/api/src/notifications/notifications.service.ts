@@ -181,6 +181,11 @@ export class NotificationService {
       return this.markFailed(row, store, `No adapter configured for ${channel}`);
     }
     try {
+      // Queued and retried staff links can become invalid while awaiting delivery.
+      // Recheck at the provider boundary, never by parsing the secret email body.
+      if (row.event === "STAFF_INVITED" && !await this.staffInvitationDeliverable(row)) {
+        return this.markCancelled(row, store);
+      }
       await adapter.send({
         event: row.event,
         channel,
@@ -194,6 +199,27 @@ export class NotificationService {
     } catch (error) {
       return this.markFailed(row, store, error instanceof Error ? error.message : String(error));
     }
+  }
+
+  private async staffInvitationDeliverable(row: NotificationRow): Promise<boolean> {
+    const match = /^staff-invitation:([0-9a-f-]{36})$/i.exec(row.idempotencyKey);
+    if (!match) return false;
+    const invitation = await (this.prisma as PrismaService).staffInvitation.findUnique({
+      where: { id: match[1] },
+      include: { inviter: { include: { roles: { include: { role: true } } } } },
+    });
+    return Boolean(invitation && invitation.email === row.recipientEmail && !invitation.revokedAt && !invitation.acceptedAt
+      && invitation.expiresAt > new Date() && invitation.inviter.status === "ACTIVE" && !invitation.inviter.mustChangePassword
+      && invitation.inviter.roles.some((assignment) => assignment.role.name === "ADMIN"));
+  }
+
+  private async markCancelled(row: NotificationRow, store: NotificationStore): Promise<NotificationRow> {
+    if (!store.updateMany || !row.processingToken) return row;
+    const result = await store.updateMany({
+      where: { id: row.id, status: "PROCESSING", processingToken: row.processingToken },
+      data: { status: "CANCELLED", error: null, processingToken: null, processingAt: null, nextAttemptAt: null },
+    });
+    return result.count === 1 ? { ...row, status: "CANCELLED", processingToken: null, processingAt: null, nextAttemptAt: null } : row;
   }
 
   private async markFailed(row: NotificationRow, store: NotificationStore, error: string): Promise<NotificationRow> {

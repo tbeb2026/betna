@@ -101,6 +101,8 @@ model User {
   email                 String?         @unique @db.VarChar(320)
   phone                 String?         @unique @db.VarChar(40)
   passwordHash          String?
+  mustChangePassword    Boolean         @default(false)
+  passwordVersion       Int             @default(0)
   firstName             String          @db.VarChar(100)
   lastName              String          @db.VarChar(100)
   status                UserStatus      @default(ACTIVE)
@@ -120,6 +122,32 @@ model User {
   commissions           Commission[]    @relation("CommissionOwner")
   sessions              AuthSession[]
   territoryAssignments  UserTerritory[]
+  adminBootstrap        AdminBootstrap?
+  staffInvitations      StaffInvitation[] @relation("StaffInviter")
+}
+
+model AdminBootstrap {
+  id          String   @id @db.VarChar(50)
+  adminId     String   @unique @db.Uuid
+  completedAt DateTime @default(now())
+  admin       User     @relation(fields: [adminId], references: [id], onDelete: Restrict)
+}
+
+model StaffInvitation {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @db.VarChar(320)
+  role         String    @db.VarChar(50)
+  territoryIds Json      @default("[]")
+  locale       String    @default("en") @db.VarChar(10)
+  tokenHash    String    @unique @db.VarChar(64)
+  invitedBy    String    @db.Uuid
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  inviter      User      @relation("StaffInviter", fields: [invitedBy], references: [id], onDelete: Restrict)
+
+  @@index([email, createdAt])
 }
 
 model UserRole {
@@ -146,6 +174,7 @@ model AuthSession {
   id           String    @id @default(uuid()) @db.Uuid
   userId       String    @db.Uuid
   tokenHash    String    @unique @db.VarChar(128)
+  passwordVersion Int   @default(0)
   roles        Json      @default("[]")
   territoryIds Json      @default("[]")
   expiresAt    DateTime

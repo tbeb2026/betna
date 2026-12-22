@@ -9,6 +9,7 @@ export interface Session {
   roles: string[];
   territoryIds: string[];
   expiresAt: Date;
+  mustChangePassword?: boolean;
 }
 
 export interface SessionOptions {
@@ -26,6 +27,7 @@ export class AuthenticationError extends Error {
 
 type StoredSession = Omit<Session, "token"> & {
   tokenHash: string;
+  passwordVersion: number;
   revokedAt?: Date;
 };
 
@@ -56,6 +58,7 @@ export class SessionService {
     userId: string,
     roles: string[] = [],
     territoryIds: string[] = [],
+    passwordVersion = 0,
   ): Promise<Session> {
     const token = randomBytes(32).toString("base64url");
     const id = randomBytes(16).toString("hex");
@@ -64,6 +67,7 @@ export class SessionService {
       id,
       tokenHash: this.hash(token),
       userId,
+      passwordVersion,
       roles: [...roles],
       territoryIds: [...territoryIds],
       expiresAt,
@@ -74,6 +78,7 @@ export class SessionService {
           id,
           userId,
           tokenHash: stored.tokenHash,
+          passwordVersion: stored.passwordVersion,
           roles: stored.roles,
           territoryIds: stored.territoryIds,
           expiresAt,
@@ -101,6 +106,8 @@ export class SessionService {
             user: {
               select: {
                 status: true,
+                mustChangePassword: true,
+                passwordVersion: true,
                 roles: { select: { role: { select: { name: true } } } },
                 territoryAssignments: { select: { territoryId: true } },
               },
@@ -130,6 +137,7 @@ export class SessionService {
       const userStatus = (stored as any).user?.status;
       const changed =
         userStatus !== "ACTIVE" ||
+        ((stored as any).passwordVersion ?? 0) !== ((stored as any).user?.passwordVersion ?? 0) ||
         JSON.stringify(currentRoles) !== JSON.stringify(sessionRoles) ||
         JSON.stringify(currentTerritories) !== JSON.stringify(sessionTerritories);
       if (changed) {
@@ -147,6 +155,7 @@ export class SessionService {
       roles: jsonStringArray(stored.roles),
       territoryIds: jsonStringArray(stored.territoryIds),
       expiresAt: stored.expiresAt,
+      mustChangePassword: this.prisma ? (stored as any).user?.mustChangePassword === true : false,
     };
   }
 

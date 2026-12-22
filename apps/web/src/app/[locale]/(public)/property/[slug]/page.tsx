@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicProperty } from "../../../../../features/search/data";
 import { Link } from "../../../../../i18n/navigation";
-import { PropertyOfferings } from "../../../../../features/search/property-offerings";
+import { PropertyRentalPanel } from "../../../../../features/search/property-rental-panel";
 import { jsonLd, siteUrl } from "../../../../../features/search/seo";
 import { ContactButtons } from "../../../../../features/inquiries/contact-buttons";
-import { GuestInquiryForm } from "../../../../../features/inquiries/guest-inquiry-form";
 import { getTranslations } from "next-intl/server";
 
 function canonical(locale: string, slug: string) { return `${siteUrl}/${locale}/property/${encodeURIComponent(slug)}`; }
@@ -37,10 +36,10 @@ export default async function PropertyPage({ params }: { params: Promise<{ local
       <p className="property-location">{property.location.label} · {property.location.city}</p>
       <div className="map-summary" data-latitude={property.location.latitude} data-longitude={property.location.longitude}>{t("approximateLocation", { label: property.location.label })}</div>
       <p className="property-description">{property.description}</p>
-      <section aria-labelledby="property-offerings"><h2 id="property-offerings">{t("rentalOptions")}</h2><PropertyOfferings offerings={property.offerings} /></section>
+      <div className="property-grid">{property.media.filter((media) => media.url).map((media) => <img key={media.id} src={media.url} alt={property.title} loading="lazy" style={{ width: "100%", borderRadius: "0.75rem" }} />)}</div>
       <section aria-labelledby="property-verification"><h2 id="property-verification">{t("verification")}</h2><p>{badge}. {t("protectedAddress")}</p></section>
-      <ContactButtons propertyId={property.id} propertyTitle={property.title} betnaPhone={process.env.NEXT_PUBLIC_BETNA_WHATSAPP ?? "+254700000000"} />
-      <GuestInquiryForm propertyId={property.id} offeringId={property.offerings[0]?.id} defaultMode={property.offerings[0]?.mode === "LONG_TERM" ? "LONG_TERM" : "SHORT_STAY"} />
+      <ContactButtons propertyId={property.id} propertyTitle={property.title} betnaPhone={process.env.NEXT_PUBLIC_BETNA_WHATSAPP ?? ""} betnaEmail={process.env.BETNA_INQUIRY_EMAIL} />
+      <PropertyRentalPanel property={property} />
     </article>
   );
 }

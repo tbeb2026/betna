@@ -26,7 +26,7 @@ export function ContactButtons({
   propertyId,
   propertyTitle,
   betnaPhone,
-  betnaEmail = "inquiries@betna.example",
+  betnaEmail,
 }: {
   propertyId: string;
   propertyTitle: string;
@@ -42,7 +42,7 @@ export function ContactButtons({
     <div className="actions contact-buttons" aria-label={t("contactOptions")}>
       {betnaWhatsApp ? <a className="button primary" data-testid="contact-betna-whatsapp" href={betnaWhatsApp} target="_blank" rel="noreferrer" onClick={() => void logClick(propertyId, "BETNA", "WHATSAPP")}>{t("contactBetnaWhatsApp")}</a> : null}
       <a className="button secondary" data-testid="contact-owner-whatsapp" href={ownerContactUrl} target="_blank" rel="noreferrer">{t("contactOwnerWhatsApp")}</a>
-      <a className="button secondary" data-testid="contact-betna-email" href={`mailto:${betnaEmail}?subject=${encodeURIComponent(t("emailSubject", { propertyTitle }))}`} onClick={() => void logClick(propertyId, "BETNA", "EMAIL")}>{t("emailBetna")}</a>
+      {betnaEmail ? <a className="button secondary" data-testid="contact-betna-email" href={`mailto:${betnaEmail}?subject=${encodeURIComponent(t("emailSubject", { propertyTitle }))}`} onClick={() => void logClick(propertyId, "BETNA", "EMAIL")}>{t("emailBetna")}</a> : null}
     </div>
   );
 }

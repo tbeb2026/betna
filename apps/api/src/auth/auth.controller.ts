@@ -1,7 +1,12 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, Length, Matches } from "class-validator";
 import { AuthService } from "./auth.service";
-import { AuthSessionGuard } from "./guards";
+import { AllowPasswordChange, AuthSessionGuard } from "./guards";
+
+export class ChangePasswordDto {
+  @IsString() @Length(8, 200) currentPassword!: string;
+  @IsString() @Length(12, 200) newPassword!: string;
+}
 
 export class PasswordSignInDto {
   @IsEmail()
@@ -94,20 +99,30 @@ export class AuthController {
   }
 
   @Post("session/revoke")
+  @AllowPasswordChange()
   @UseGuards(AuthSessionGuard)
   revokeSession(@Req() request: { session: { id: string } }) {
     return this.auth.revokeSession(request.session.id);
   }
 
   @Get("session")
+  @AllowPasswordChange()
   @UseGuards(AuthSessionGuard)
   currentSession(@Req() request: { session: {
     userId: string;
     roles: string[];
     territoryIds: string[];
     expiresAt: Date;
+    mustChangePassword?: boolean;
   } }) {
     const { userId, roles, territoryIds, expiresAt } = request.session;
-    return { userId, roles, territoryIds, expiresAt: expiresAt.toISOString() };
+    return { userId, roles, territoryIds, expiresAt: expiresAt.toISOString(), ...(request.session.mustChangePassword ? { mustChangePassword: true } : {}) };
+  }
+
+  @Post("password/change")
+  @AllowPasswordChange()
+  @UseGuards(AuthSessionGuard)
+  changePassword(@Req() request: { session: { userId: string } }, @Body() body: ChangePasswordDto) {
+    return this.auth.changePassword(request.session.userId, body.currentPassword, body.newPassword);
   }
 }

@@ -6,7 +6,7 @@ import { createApiClient } from "../../../lib/api-client";
 import en from "../../../i18n/messages/en.json";
 import ti from "../../../i18n/messages/ti.json";
 
-type AuthState = { message?: string };
+type AuthState = { message?: string; success?: boolean; recipient?: string; requestedAt?: number };
 
 async function storeSession(response: { session?: { token?: string } }) {
   const token = response.session?.token;
@@ -49,13 +49,13 @@ export async function signInWithPassword(_previous: AuthState, form: FormData): 
   const locale = localeFrom(form);
   let destination = "";
   try {
-    const response = await createApiClient().post<{ session: { token: string }; user: { roles?: string[] } }>("/auth/password/sign-in", {
+    const response = await createApiClient().post<{ session: { token: string }; user: { roles?: string[]; mustChangePassword?: boolean } }>("/auth/password/sign-in", {
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
       locale,
     });
     await storeSession(response);
-    destination = `/${localeFrom(form)}/${response.user.roles?.includes("ADMIN") ? "admin" : response.user.roles?.includes("VERIFIER") ? "verifier" : "owner"}`;
+    destination = `/${locale}/${response.user.mustChangePassword ? "sign-in/change-password" : response.user.roles?.includes("ADMIN") ? "admin" : response.user.roles?.includes("VERIFIER") ? "verifier" : "owner"}`;
   } catch (error) {
     return { message: localizedError(error, locale, "genericSignInError") };
   }
@@ -66,7 +66,7 @@ export async function requestWhatsAppOtp(_previous: AuthState, form: FormData): 
   const locale = localeFrom(form);
   try {
     const response = await createApiClient().post<{ expiresAt: string }>("/auth/owner/phone-otp/request", { phone: String(form.get("phone") ?? ""), locale });
-    return { message: message(locale, "whatsappCodeSent", { time: new Date(response.expiresAt).toLocaleTimeString(locale) }) };
+    return { success: true, recipient: String(form.get("phone") ?? ""), requestedAt: Date.now(), message: message(locale, "whatsappCodeSent", { time: new Date(response.expiresAt).toLocaleTimeString(locale) }) };
   } catch (error) {
     return { message: localizedError(error, locale, "genericOtpError") };
   }
@@ -76,7 +76,7 @@ export async function requestOwnerEmailVerification(_previous: AuthState, form: 
   const locale = localeFrom(form);
   try {
     const response = await createApiClient().post<{ expiresAt: string }>("/auth/owner/email-verification/request", { email: String(form.get("email") ?? ""), locale });
-    return { message: message(locale, "emailVerificationSent", { time: new Date(response.expiresAt).toLocaleTimeString(locale) }) };
+    return { success: true, recipient: String(form.get("email") ?? ""), requestedAt: Date.now(), message: message(locale, "emailVerificationSent", { time: new Date(response.expiresAt).toLocaleTimeString(locale) }) };
   } catch (error) {
     return { message: localizedError(error, locale, "genericEmailError") };
   }
@@ -86,13 +86,13 @@ export async function verifyWhatsAppOtp(_previous: AuthState, form: FormData): P
   const locale = localeFrom(form);
   let destination = "";
   try {
-    const response = await createApiClient().post<{ session: { token: string }; user: { roles?: string[] } }>("/auth/otp/verify", {
+    const response = await createApiClient().post<{ session: { token: string }; user: { roles?: string[]; mustChangePassword?: boolean } }>("/auth/otp/verify", {
       phone: String(form.get("phone") ?? ""),
       code: String(form.get("code") ?? ""),
       locale,
     });
     await storeSession(response);
-    destination = `/${localeFrom(form)}/owner`;
+    destination = `/${locale}/${response.user.mustChangePassword ? "sign-in/change-password" : response.user.roles?.includes("ADMIN") ? "admin" : response.user.roles?.includes("VERIFIER") ? "verifier" : "owner"}`;
   } catch (error) {
     return { message: localizedError(error, locale, "genericOtpVerificationError") };
   }
@@ -120,4 +120,22 @@ export async function onboardOwner(_previous: AuthState, form: FormData): Promis
     return { message: localizedError(error, locale, "genericOnboardingError") };
   }
   redirect(destination);
+}
+
+export async function signOut(_previous: AuthState, form: FormData): Promise<AuthState> {
+  const locale = localeFrom(form);
+  const jar = await cookies();
+  const token = jar.get("betna_session")?.value;
+  if (token) {
+    try {
+      await createApiClient({ token }).post("/auth/session/revoke", {});
+    } catch (error) {
+      // An already-expired/revoked session may still have a browser cookie.
+      if (!(error instanceof Error && "status" in error && error.status === 401)) {
+        return { message: message(locale, "signOutFailed") };
+      }
+    }
+    jar.delete("betna_session");
+  }
+  redirect(`/${locale}`);
 }

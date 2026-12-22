@@ -9,6 +9,7 @@ export type Session = {
   roles: string[];
   territoryIds?: string[];
   token?: string;
+  mustChangePassword?: boolean;
 };
 
 function normalizeSession(input: any, token: string): Session | null {
@@ -22,6 +23,7 @@ function normalizeSession(input: any, token: string): Session | null {
     roles: roles.map(String).map((role: string) => role.toUpperCase()),
     territoryIds: Array.isArray(source.territoryIds) ? source.territoryIds.map(String) : [],
     token,
+    mustChangePassword: source.mustChangePassword === true || user?.mustChangePassword === true,
   };
 }
 
@@ -55,6 +57,7 @@ export async function getSession(): Promise<Session | null> {
 export async function requireRole(role: PortalRole, locale: Locale | string): Promise<Session> {
   const session = await getSession();
   if (!session) redirect(`/${locale}/sign-in`);
+  if (session.mustChangePassword) redirect(`/${locale}/sign-in/change-password`);
   if (!session.roles.includes(role)) {
     const actual = session.roles.find((candidate) => ["OWNER", "VERIFIER", "ADMIN"].includes(candidate));
     redirect(actual ? getRoleRedirectPath(actual, role, locale) : `/${locale}/sign-in`);
