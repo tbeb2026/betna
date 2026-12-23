@@ -24,6 +24,12 @@ before deploying the web service. A failed Docker health check fails the job eve
 when the HTTP endpoint responds. The single API container can briefly interrupt
 requests during recreation; this is not a zero-downtime rollout.
 
+The migration command must keep stdin redirected from `/dev/null`: CI streams
+the deployment script through SSH into `bash -s`, and an attached migration
+process can otherwise consume the remaining script and exit successfully before
+the rollout. Verify that deployment logs include `api is healthy`,
+`api-ready is healthy`, `web is healthy`, and the final container status table.
+
 For manual Compose operations, use the same file order as CI, otherwise the old
 server-local health command can be reapplied:
 

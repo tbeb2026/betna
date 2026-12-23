@@ -13,7 +13,9 @@ git merge --ff-only origin/main
 
 "${COMPOSE[@]}" config --quiet
 "${COMPOSE[@]}" build --pull api web migrate
-"${COMPOSE[@]}" run --rm migrate
+# CI feeds this script to bash over SSH stdin. Compose must not consume the
+# remaining rollout commands when attaching to the migration container.
+"${COMPOSE[@]}" run --rm -T migrate </dev/null
 "${COMPOSE[@]}" up -d --no-deps --wait --wait-timeout 180 api
 
 wait_for() {
