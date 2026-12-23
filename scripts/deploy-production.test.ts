@@ -20,7 +20,7 @@ afterEach(() => {
     rmSync(directory, { recursive: true, force: true });
 });
 
-function deploy(failApiHealth = false) {
+function deploy(failApiHealth = false, consumeMigrationInput = false) {
   const directory = mkdtempSync(join(tmpdir(), "betna-deploy-test-"));
   directories.push(directory);
   const bin = join(directory, "bin");
@@ -62,30 +62,29 @@ const path = require('node:path');
 const command = path.basename(process.argv[1]);
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.TEST_COMMAND_LOG, JSON.stringify({command, args}) + '\\n');
+if (command === 'docker' && args.includes('run') && process.env.TEST_CONSUME_STDIN === '1') fs.readFileSync(0);
 if (command === 'docker' && args.includes('up') && args.at(-1) === 'api' && args.includes('--wait') && process.env.TEST_FAIL_API === '1') process.exit(1);
 `,
     { mode: 0o755 },
   );
   for (const command of ["git", "docker", "curl"])
     symlinkSync(stub, join(bin, command));
-  const result = spawnSync(
-    "bash",
-    [
-      "-c",
-      'cd() { builtin cd "$TEST_APP_DIR"; }; source "$TEST_DEPLOY_SCRIPT"',
-    ],
-    {
-      encoding: "utf8",
-      env: {
-        ...process.env,
-        PATH: `${bin}:${process.env.PATH}`,
-        TEST_APP_DIR: directory,
-        TEST_DEPLOY_SCRIPT: join(root, "infra/deploy-production.sh"),
-        TEST_COMMAND_LOG: log,
-        TEST_FAIL_API: failApiHealth ? "1" : "0",
-      },
+  const result = spawnSync("bash", ["-s"], {
+    encoding: "utf8",
+    timeout: 10000,
+    // CI streams this script over SSH into bash -s. Children must not consume it.
+    input:
+      'cd() { builtin cd "$TEST_APP_DIR"; };\n' +
+      readFileSync(join(root, "infra/deploy-production.sh"), "utf8"),
+    env: {
+      ...process.env,
+      PATH: `${bin}:${process.env.PATH}`,
+      TEST_APP_DIR: directory,
+      TEST_COMMAND_LOG: log,
+      TEST_FAIL_API: failApiHealth ? "1" : "0",
+      TEST_CONSUME_STDIN: consumeMigrationInput ? "1" : "0",
     },
-  );
+  });
   const commands = readFileSync(log, "utf8")
     .trim()
     .split("\n")
@@ -94,6 +93,18 @@ if (command === 'docker' && args.includes('up') && args.at(-1) === 'api' && args
 }
 
 describe("production deployment", () => {
+  it("continues the SSH-streamed rollout after a migration process reads stdin", () => {
+    const { result, commands } = deploy(false, true);
+    expect(result.status, result.stderr).toBe(0);
+    expect(
+      commands.some(
+        ({ command, args }) =>
+          command === "docker" && args.includes("up") && args.at(-1) === "web",
+      ),
+    ).toBe(true);
+    expect(commands.at(-1)?.args.at(-1)).toBe("ps");
+  });
+
   it("overrides the server's stale health command while preserving server settings", () => {
     const { directory, result, commands } = deploy();
     expect(result.status, result.stderr).toBe(0);
