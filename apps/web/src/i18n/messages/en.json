@@ -530,6 +530,7 @@
       "description": "Browse approximate locations and local prices for places inspected by Betna.",
       "mapLabel": "Approximate map area",
       "mapDescription": "Exact addresses remain protected until managed release.",
+      "results": "{count, plural, =0 {No verified places yet} one {1 verified place} other {# verified places}}",
       "empty": "No published places match these filters.",
       "cityTitle": "Verified places in {city}",
       "cityDescription": "Explore Betna-inspected places with approximate map locations.",

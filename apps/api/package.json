@@ -15,7 +15,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
     "admin:bootstrap": "node dist/prisma/bootstrap-admin.js",
-    "prisma:seed:critical-flow": "tsx prisma/seed-critical-flow.ts"
+    "prisma:seed:critical-flow": "tsx prisma/seed-critical-flow.ts",
+    "prisma:seed:demo": "tsx prisma/seed-demo.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
