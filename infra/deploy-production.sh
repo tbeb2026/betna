@@ -2,7 +2,8 @@
 set -Eeuo pipefail
 
 APP_DIR="/opt/betna"
-COMPOSE=(docker compose -p betna-production --env-file .env.production -f compose.production.yml)
+COMPOSE=(docker compose -p betna-production --env-file .env.production
+  -f compose.production.yml -f infra/compose.production-health.yml)
 
 cd "$APP_DIR"
 export GIT_TERMINAL_PROMPT=0
@@ -10,9 +11,10 @@ export GIT_TERMINAL_PROMPT=0
 git fetch --prune origin main
 git merge --ff-only origin/main
 
+"${COMPOSE[@]}" config --quiet
 "${COMPOSE[@]}" build --pull api web migrate
 "${COMPOSE[@]}" run --rm migrate
-"${COMPOSE[@]}" up -d api
+"${COMPOSE[@]}" up -d --no-deps --wait --wait-timeout 180 api
 
 wait_for() {
   local name="$1"

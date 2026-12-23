@@ -8,6 +8,32 @@
 
 ## Deploy
 
+### Automated Contabo deployment
+
+Merging to `main` triggers CI and then `infra/deploy-production.sh`. The script
+updates `/opt/betna` and loads the server-local `compose.production.yml` followed
+by the tracked `infra/compose.production-health.yml`. The latter overrides stale
+API health commands with `/nodejs/bin/node`, the executable in the distroless
+image. Keep server credentials in `.env.production`; neither that file nor the
+server-local Compose configuration needs to be committed for this fix.
+
+Deployment validates the merged configuration, builds images, runs migrations,
+and recreates the API without restarting its dependencies. It waits up to 180
+seconds for Docker to report the API healthy, then checks API liveness/readiness
+before deploying the web service. A failed Docker health check fails the job even
+when the HTTP endpoint responds. The single API container can briefly interrupt
+requests during recreation; this is not a zero-downtime rollout.
+
+For manual Compose operations, use the same file order as CI, otherwise the old
+server-local health command can be reapplied:
+
+```bash
+cd /opt/betna
+docker compose -p betna-production --env-file .env.production -f compose.production.yml -f infra/compose.production-health.yml ps
+```
+
+### Release checklist
+
 1. Publish API and web images tagged with the full commit SHA.
 2. Build the web image with `--build-arg NEXT_PUBLIC_API_URL=https://api.example.com` and deploy it with `API_INTERNAL_URL=http://api:4000` (or the private service DNS name) and `PUBLIC_API_URL=https://api.example.com`. `NEXT_PUBLIC_API_URL` is a build-time browser setting; `API_INTERNAL_URL` is a runtime-only server setting; `PUBLIC_API_URL` is the explicit HTTPS origin used in visitor location-redemption links. Apply all other environment variables without printing them; production startup validation must pass.
 3. Run `pnpm --filter @betna/api prisma migrate deploy` from the controlled migration job.
