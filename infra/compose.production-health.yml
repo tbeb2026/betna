@@ -1,0 +1,14 @@
+# Load after the server-local compose.production.yml. Distroless does not put
+# node on PATH; an old Compose test would override the correct image HEALTHCHECK.
+services:
+  api:
+    healthcheck:
+      test:
+        - CMD
+        - /nodejs/bin/node
+        - -e
+        - "fetch('http://127.0.0.1:'+(process.env.API_PORT||4000)+'/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
