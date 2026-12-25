@@ -57,4 +57,24 @@ describe("InspectionsController", () => {
       "verifier-1",
     );
   });
+
+  it("passes the admin reason to direct approval", async () => {
+    const inspections = {
+      adminDirectApprove: vi.fn().mockResolvedValue({ id: "inspection-1", status: "APPROVED" }),
+    };
+    const controller = new InspectionsController(inspections as any, {} as ChecklistService);
+
+    await expect(
+      controller.directApprove(
+        { user: { id: "admin-1", roles: ["ADMIN"] } },
+        "inspection-1",
+        { reason: "Verified ownership documents directly." },
+      ),
+    ).resolves.toEqual({ id: "inspection-1", status: "APPROVED" });
+    expect(inspections.adminDirectApprove).toHaveBeenCalledWith(
+      "inspection-1",
+      { id: "admin-1", roles: ["ADMIN"] },
+      "Verified ownership documents directly.",
+    );
+  });
 });

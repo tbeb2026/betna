@@ -21,6 +21,10 @@ export function assignmentPath(inspectionId: string) {
   return `/verification/inspections/${encodeURIComponent(inspectionId)}/assign`;
 }
 
+export function directApprovalPath(inspectionId: string) {
+  return `/verification/inspections/${encodeURIComponent(inspectionId)}/direct-approve`;
+}
+
 export function AdminReviewActions({
   inspectionId,
   status = "READY_FOR_REVIEW",
@@ -37,6 +41,7 @@ export function AdminReviewActions({
   const [selectedVerifierId, setSelectedVerifierId] = useState(verifierId ?? "");
   const [assignedVerifierId, setAssignedVerifierId] = useState(verifierId ?? "");
   const [busy, setBusy] = useState(false);
+  const [directReason, setDirectReason] = useState("");
   const t = useTranslations("portal.reviewActions");
 
   async function assign() {
@@ -101,6 +106,37 @@ export function AdminReviewActions({
     }
   }
 
+  async function directApprove() {
+    const reason = directReason.trim();
+    if (!reason || status !== "DRAFT") return;
+    if (!window.confirm(t("directApprovalConfirm"))) return;
+    setBusy(true);
+    setMessage(t("saving"));
+    try {
+      const response = await fetch(`/api/bff${directApprovalPath(inspectionId)}`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ reason }),
+      });
+      if (!response.ok) {
+        throw new Error(
+          response.status === 401 || response.status === 403
+            ? t("unauthorized")
+            : t("failed"),
+        );
+      }
+      setMessage(t("directApproved"));
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : t("failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (status === "DRAFT") {
     const assigned = eligibleVerifiers.find((verifier) => verifier.id === assignedVerifierId);
     return (
@@ -131,6 +167,25 @@ export function AdminReviewActions({
           <span className="form-help">{t("noEligibleVerifiers")}</span>
         ) : null}
         {assigned ? <span className="form-help">{t("assignedTo", { name: assigned.name })}</span> : null}
+        <div className="admin-direct-approval">
+          <label htmlFor={`direct-reason-${inspectionId}`}>{t("directReasonLabel")}</label>
+          <textarea
+            id={`direct-reason-${inspectionId}`}
+            value={directReason}
+            maxLength={4000}
+            disabled={busy}
+            placeholder={t("directReasonPlaceholder")}
+            onChange={(event) => setDirectReason(event.target.value)}
+          />
+          <button
+            className="button secondary"
+            type="button"
+            disabled={busy || !directReason.trim()}
+            onClick={() => void directApprove()}
+          >
+            {t("directApprove")}
+          </button>
+        </div>
         <span className="form-help" role="status" aria-live="polite">{message}</span>
       </div>
     );

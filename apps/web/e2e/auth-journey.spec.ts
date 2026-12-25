@@ -34,5 +34,5 @@ test("password sign-in keeps the email and explains how to retry after invalid c
   await expect(page.locator("p.form-error")).toContainText("email or password");
   await expect(page.locator("p.form-error")).toContainText("try again");
   await expect(page.getByLabel("Email address", { exact: true })).toHaveValue("owner@example.com");
-  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("wrong-password");
 });

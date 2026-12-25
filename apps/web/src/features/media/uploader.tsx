@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { readUploadError } from "./upload-utils";
+import { readUploadError, uploadErrorMessage } from "./upload-utils";
 
 export type MediaPurpose = "LISTING" | "INSPECTION_EVIDENCE";
 
@@ -144,7 +144,7 @@ export function MediaUploader({
       if (inputRef.current) inputRef.current.value = "";
       setMessage(t("complete"));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t("failed"));
+      setMessage(uploadErrorMessage(error, t("failed"), t("networkFailed")));
     } finally {
       setUploadingName("");
       setUploading(false);

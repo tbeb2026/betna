@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { HttpException } from "@nestjs/common";
 import { AuthService } from "./auth.service";
 import { OtpError, OtpService, WhatsAppProvider } from "./otp.service";
-import { SessionService } from "./session.service";
+import { AuthenticationError, SessionService } from "./session.service";
 import { AuditService } from "../audit/audit.service";
 import { TerritoryScoped, TerritoryScopedGuard } from "./guards";
 import { Test } from "@nestjs/testing";
@@ -21,6 +22,14 @@ const user = {
 };
 
 describe("AuthService", () => {
+  it("exposes authentication failures as HTTP 401 responses", () => {
+    const error = new AuthenticationError("Invalid email or password");
+
+    expect(error).toBeInstanceOf(HttpException);
+    expect(error.getStatus()).toBe(401);
+    expect(error.message).toBe("Invalid email or password");
+  });
+
   it("requests an owner WhatsApp OTP through the configured OTP provider", async () => {
     const request = vi.fn().mockResolvedValue({ expiresAt: new Date() });
     const auth = new AuthService({} as never, { request } as never);

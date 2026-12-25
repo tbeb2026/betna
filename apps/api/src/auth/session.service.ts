@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { HttpException, Injectable } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -16,11 +16,9 @@ export interface SessionOptions {
   ttlMs?: number;
 }
 
-export class AuthenticationError extends Error {
-  readonly status = 401;
-
+export class AuthenticationError extends HttpException {
   constructor(message = "Authentication failed") {
-    super(message);
+    super(message, 401);
     this.name = "AuthenticationError";
   }
 }
