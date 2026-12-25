@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "../../components/ui/dialog";
+import { readActionError } from "../../lib/action-errors";
+import { Select } from "../../components/ui/select";
 
 export type EligibleVerifier = {
   id: string;
@@ -69,11 +71,7 @@ export function AdminReviewActions({
         body: JSON.stringify({ verifierId: selectedVerifierId }),
       });
       if (!response.ok) {
-        throw new Error(
-          response.status === 401 || response.status === 403
-            ? t("unauthorized")
-            : t("failed"),
-        );
+        throw new Error(await readActionError(response, response.status === 401 || response.status === 403 ? t("unauthorized") : t("failed")));
       }
       setAssignedVerifierId(selectedVerifierId);
       setMessage(t("assigned"));
@@ -102,11 +100,7 @@ export function AdminReviewActions({
         },
       );
       if (!response.ok) {
-        throw new Error(
-          response.status === 401 || response.status === 403
-            ? t("unauthorized")
-            : t("failed"),
-        );
+        throw new Error(await readActionError(response, response.status === 401 || response.status === 403 ? t("unauthorized") : t("failed")));
       }
       setMessage(decision === "APPROVED" ? t("approved") : t("rejected"));
       router.refresh();
@@ -133,11 +127,7 @@ export function AdminReviewActions({
         body: JSON.stringify({ reason }),
       });
       if (!response.ok) {
-        throw new Error(
-          response.status === 401 || response.status === 403
-            ? t("unauthorized")
-            : t("failed"),
-        );
+        throw new Error(await readActionError(response, response.status === 401 || response.status === 403 ? t("unauthorized") : t("failed")));
       }
       setMessage(t("directApproved"));
       router.refresh();
@@ -153,19 +143,14 @@ export function AdminReviewActions({
     return (
       <div className="actions">
         <label htmlFor={`verifier-${inspectionId}`}>{t("verifierLabel")}</label>
-        <select
+        <Select
           id={`verifier-${inspectionId}`}
           value={selectedVerifierId}
           disabled={busy || eligibleVerifiers.length === 0}
-          onChange={(event) => setSelectedVerifierId(event.target.value)}
-        >
-          <option value="">{t("selectVerifier")}</option>
-          {eligibleVerifiers.map((verifier) => (
-            <option key={verifier.id} value={verifier.id}>
-              {verifier.name}
-            </option>
-          ))}
-        </select>
+          ariaLabel={t("verifierLabel")}
+          options={[{ value: "", label: t("selectVerifier") }, ...eligibleVerifiers.map((verifier) => ({ value: verifier.id, label: verifier.name }))]}
+          onChange={setSelectedVerifierId}
+        />
         <button
           className="button primary"
           type="button"

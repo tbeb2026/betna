@@ -430,13 +430,18 @@
       "remove": "Remove {name}",
       "uploadingFile": "Uploading {name}…",
       "uploading": "Uploading…",
-      "upload": "Upload photos"
+      "upload": "Upload photos",
+      "savedLabel": "Saved property photos",
+      "savedTitle": "Saved on the server",
+      "savedImageAlt": "Saved property photo {index}",
+      "processing": "Safety check in progress",
+      "loadFailed": "Could not load saved property photos. Refresh and try again."
     },
     "reviewActions": {
       "saving": "Saving review…",
       "approved": "Inspection approved",
       "rejected": "Inspection rejected",
-      "failed": "Review failed; retry",
+      "failed": "We couldn't complete this review. Check the listing status and try again.",
       "approve": "Approve",
       "reject": "Reject",
       "unauthorized": "You are not authorized to perform this action.",

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { readActionError } from "../../lib/action-errors";
 
 export function canPublishListing(status: string) {
   return status === "VERIFIED";
@@ -35,11 +36,7 @@ export function AdminPublishingActions({
         headers: { Accept: "application/json" },
       });
       if (!response.ok) {
-        throw new Error(
-          response.status === 401 || response.status === 403
-            ? t("unauthorized")
-            : t("failed"),
-        );
+        throw new Error(await readActionError(response, response.status === 401 || response.status === 403 ? t("unauthorized") : t("failed")));
       }
       setMessage(t("published"));
       router.refresh();

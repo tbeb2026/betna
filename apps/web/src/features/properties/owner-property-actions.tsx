@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "../../i18n/navigation";
+import { readActionError } from "../../lib/action-errors";
 import {
   canSubmitOwnerProperty,
   ownerPropertySubmitPath,
@@ -49,10 +50,7 @@ export function OwnerPropertyActions({
           headers: { Accept: "application/json" },
         },
       );
-      const body = (await response.json().catch(() => null)) as {
-        message?: string;
-      } | null;
-      if (!response.ok) throw new Error(body?.message || t("submitFailed"));
+      if (!response.ok) throw new Error(await readActionError(response, t("submitFailed")));
       setMessage(t("submitted"));
       router.refresh();
     } catch (error) {

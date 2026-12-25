@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { readUploadError, uploadErrorMessage } from "./upload-utils";
 
@@ -19,6 +19,14 @@ type MediaUploaderProps = {
   maxBytes?: number;
 };
 
+type SavedMedia = {
+  id: string;
+  status: "PENDING" | "CLEAN";
+  isPublic: boolean;
+  contentType: string;
+  url?: string | null;
+};
+
 const DEFAULT_MAX_BYTES = 10 * 1024 * 1024;
 
 /** Stages images in the browser, then uploads bytes directly to signed storage. */
@@ -33,6 +41,8 @@ export function MediaUploader({
   const [message, setMessage] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadingName, setUploadingName] = useState("");
+  const [saved, setSaved] = useState<SavedMedia[]>([]);
+  const savedRequestRef = useRef(0);
   const previews = useMemo(
     () => selected.map((file) => ({ file, url: URL.createObjectURL(file) })),
     [selected],
@@ -42,6 +52,29 @@ export function MediaUploader({
     () => () => previews.forEach((preview) => URL.revokeObjectURL(preview.url)),
     [previews],
   );
+
+  const loadSaved = useCallback(async (showError = true) => {
+    const requestId = savedRequestRef.current + 1;
+    savedRequestRef.current = requestId;
+    try {
+      const response = await fetch(`/api/bff/media/property/${encodeURIComponent(propertyId)}`, {
+        headers: { Accept: "application/json" },
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error(await readUploadError(response, t("loadFailed")));
+      const body = (await response.json()) as SavedMedia[];
+      setSaved(Array.isArray(body) ? body : []);
+    } catch (error) {
+      if (showError && requestId === savedRequestRef.current) {
+        setMessage(uploadErrorMessage(error, t("loadFailed"), t("networkFailed")));
+      }
+    }
+  }, [propertyId, t]);
+
+  useEffect(() => {
+    void loadSaved();
+  }, [loadSaved]);
 
   function chooseFiles(files: FileList | File[]) {
     const next = Array.from(files);
@@ -77,6 +110,7 @@ export function MediaUploader({
 
   async function upload() {
     if (!selected.length || uploading) return;
+    savedRequestRef.current += 1;
     setUploading(true);
     setMessage("");
     let remaining = [...selected];
@@ -142,6 +176,7 @@ export function MediaUploader({
           throw new Error(t("rejected", { name: file.name }));
       }
       if (inputRef.current) inputRef.current.value = "";
+      await loadSaved(false);
       setMessage(t("complete"));
     } catch (error) {
       setMessage(uploadErrorMessage(error, t("failed"), t("networkFailed")));
@@ -207,6 +242,25 @@ export function MediaUploader({
               </button>
             </figure>
           ))}
+        </div>
+      ) : null}
+      {saved.length ? (
+        <div className="media-saved" aria-label={t("savedLabel")}>
+          <div className="media-uploader-heading">
+            <strong>{t("savedTitle")}</strong>
+            <span className="media-count">{saved.length}</span>
+          </div>
+          <div className="media-preview-grid media-saved-grid">
+            {saved.map((media, index) => (
+              <figure className="media-preview media-saved-card" key={media.id}>
+                {media.url ? (
+                  <img src={media.url} alt={t("savedImageAlt", { index: index + 1 })} />
+                ) : (
+                  <span className="media-status">{t("processing")}</span>
+                )}
+              </figure>
+            ))}
+          </div>
         </div>
       ) : null}
       {uploadingName ? (

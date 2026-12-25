@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { OfferingForm } from "./offering-form";
 import { LocationMapPicker } from "./location-map-picker";
 import { MediaUploader } from "../media/uploader";
+import { Select } from "../../components/ui/select";
 import {
   saveOwnerProperty,
   type OwnerPropertyActionState,
@@ -118,43 +119,39 @@ export function PropertyForm({
           required
         />
         <label htmlFor="property-country">{t("country")}</label>
-        <select
+        <Select
           id="property-country"
           name="countryCode"
           value={country}
-          onChange={(event) => {
-            const nextCountry = event.target.value as "KE" | "UG";
+          ariaLabel={t("country")}
+          options={[{ value: "KE", label: t("kenyaCurrency") }, { value: "UG", label: t("ugandaCurrency") }]}
+          onChange={(value) => {
+            const nextCountry = value as "KE" | "UG";
             setCountry(nextCountry);
             setCityId(
               options.cities.find((city) => city.countryCode === nextCountry)
                 ?.id ?? "",
             );
           }}
-        >
-          <option value="KE">{t("kenyaCurrency")}</option>
-          <option value="UG">{t("ugandaCurrency")}</option>
-        </select>
+        />
         <label htmlFor="property-city">{t("city")}</label>
-        <select
+        <Select
           id="property-city"
           name="cityId"
           value={selectedCityId}
-          onChange={(event) => setCityId(event.target.value)}
+          ariaLabel={t("city")}
+          options={cities.map((city) => ({ value: city.id, label: city.name }))}
+          onChange={setCityId}
           required
-        >
-          {cities.map((city) => (
-            <option key={city.id} value={city.id}>
-              {city.name}
-            </option>
-          ))}
-        </select>
+        />
         <label htmlFor="property-category">{t("category")}</label>
-        <select
+        <Select
           id="property-category"
           name="category"
           value={category}
-          onChange={(event) => {
-            const nextCategory = event.target.value;
+          ariaLabel={t("category")}
+          options={options.taxonomy.map((entry) => ({ value: entry.category, label: categoryLabels[entry.category] ?? entry.label }))}
+          onChange={(nextCategory) => {
             setCategory(nextCategory);
             setSubcategory(
               options.taxonomy.find((entry) => entry.category === nextCategory)
@@ -162,15 +159,9 @@ export function PropertyForm({
             );
           }}
           required
-        >
-          {options.taxonomy.map((entry) => (
-            <option key={entry.category} value={entry.category}>
-              {categoryLabels[entry.category] ?? entry.label}
-            </option>
-          ))}
-        </select>
+        />
         <label htmlFor="property-subcategory">{t("subcategory")}</label>
-        <select
+        <Select
           id="property-subcategory"
           name="subcategory"
           value={
@@ -180,15 +171,11 @@ export function PropertyForm({
               ? subcategory
               : (selectedCategory?.subcategories[0]?.value ?? "")
           }
-          onChange={(event) => setSubcategory(event.target.value)}
+          ariaLabel={t("subcategory")}
+          options={(selectedCategory?.subcategories ?? []).map((entry) => ({ value: entry.value, label: subcategoryLabels[entry.value] ?? entry.label }))}
+          onChange={setSubcategory}
           required
-        >
-          {selectedCategory?.subcategories.map((subcategory) => (
-            <option key={subcategory.value} value={subcategory.value}>
-              {subcategoryLabels[subcategory.value] ?? subcategory.label}
-            </option>
-          ))}
-        </select>
+        />
       </fieldset>
 
       <fieldset className="form-section">

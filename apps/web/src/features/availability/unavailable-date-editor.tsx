@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { readActionError } from "../../lib/action-errors";
 
 export function UnavailableDateEditor({ initialDates = [] }: { initialDates?: Array<{ id: string; propertyId?: string; startDate: string; endDate: string; reason?: string | null }> }) {
   const [message, setMessage] = useState("");
@@ -25,7 +26,7 @@ export function UnavailableDateEditor({ initialDates = [] }: { initialDates?: Ar
           reason: values.get("reason"),
         }),
       });
-      if (!response.ok) throw new Error(t("saveFailed"));
+      if (!response.ok) throw new Error(await readActionError(response, t("saveFailed")));
       form.reset();
       setEditingId(null);
       setMessage(t("saved"));
@@ -38,7 +39,7 @@ export function UnavailableDateEditor({ initialDates = [] }: { initialDates?: Ar
 
   async function remove(id: string) {
     const response = await fetch(`/api/bff/owner/availability/unavailable/${encodeURIComponent(id)}`, { method: "DELETE" });
-    setMessage(response.ok ? t("removed") : t("removeFailed"));
+    setMessage(response.ok ? t("removed") : await readActionError(response, t("removeFailed")));
   }
 
   function edit(date: { id: string; propertyId?: string; startDate: string; endDate: string; reason?: string | null }) {

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { readActionError } from "../../lib/action-errors";
 
 type Props = {
   conversionId: string;
@@ -19,7 +20,7 @@ export function AdminCommissionActions({ conversionId, conversionStatus, commiss
     setBusy(true);
     try {
       const response = await fetch(`/api/bff${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (!response.ok) throw new Error(t("failed"));
+      if (!response.ok) throw new Error(await readActionError(response, t("failed")));
       setMessage(t("updated"));
       router.refresh();
     } catch (error) {

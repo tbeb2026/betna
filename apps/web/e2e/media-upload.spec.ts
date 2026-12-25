@@ -35,6 +35,37 @@ test("owner sees a validated direct-to-storage media uploader on a draft", async
   ).toBeDisabled();
 });
 
+test("owner can see clean images already saved on the server", async ({
+  context,
+  page,
+}) => {
+  await context.addCookies([
+    {
+      name: "betna_session",
+      value: testSessionCookie(["OWNER"]),
+      url: "http://127.0.0.1:3100",
+    },
+  ]);
+  await page.route("**/api/bff/media/property/property-1", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          id: "saved-media-1",
+          status: "CLEAN",
+          isPublic: false,
+          contentType: "image/jpeg",
+          url: "http://storage.local/read/saved-media-1",
+        },
+      ]),
+    });
+  });
+
+  await page.goto("/en/owner/properties/property-1/edit");
+  await expect(page.getByRole("img", { name: "Saved property photo 1" })).toBeVisible();
+});
+
 test("owner upload sends the session bearer to the API and completes a direct upload", async ({
   context,
   page,

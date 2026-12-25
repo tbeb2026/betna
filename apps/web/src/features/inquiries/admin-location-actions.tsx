@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { readActionError } from "../../lib/action-errors";
 
 export function AdminLocationActions({ inquiryId, status }: { inquiryId: string; status: string }) {
   const router = useRouter();
@@ -11,7 +12,7 @@ export function AdminLocationActions({ inquiryId, status }: { inquiryId: string;
   const [busy, setBusy] = useState(false);
   async function request(path: string, body: Record<string, string>) {
     setBusy(true);
-    try { const response = await fetch(`/api/bff/admin/inquiries/${encodeURIComponent(inquiryId)}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!response.ok) throw new Error(t("actionFailed")); setMessage(path.endsWith("revoke") ? t("revoked") : t("releasedMessage")); router.refresh(); }
+    try { const response = await fetch(`/api/bff/admin/inquiries/${encodeURIComponent(inquiryId)}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!response.ok) throw new Error(await readActionError(response, t("actionFailed"))); setMessage(path.endsWith("revoke") ? t("revoked") : t("releasedMessage")); router.refresh(); }
     catch (error) { setMessage(error instanceof Error ? error.message : t("couldNotUpdate")); }
     finally { setBusy(false); }
   }

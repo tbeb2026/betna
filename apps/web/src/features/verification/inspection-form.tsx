@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Select } from "../../components/ui/select";
+import { readActionError } from "../../lib/action-errors";
 import { OfflineInspectionQueue } from "./offline-queue";
 import { UploadStatus } from "./upload-status";
 
@@ -116,7 +118,7 @@ export function InspectionForm({
         ...(init.headers ?? {}),
       },
     });
-    if (!response.ok) throw new Error(t("uploadRequestFailed", { status: response.status }));
+    if (!response.ok) throw new Error(await readActionError(response, t("uploadRequestFailed", { status: response.status })));
     return (await response.json()) as T;
   }
 
@@ -221,17 +223,14 @@ export function InspectionForm({
         {checklistItems.map((item) => (
           <label key={item} htmlFor={`check-${item}`}>
             {t(`items.${item}`)}
-            <select
+            <Select
               id={`check-${item}`}
               value={String((checklist[item] as { status?: string })?.status ?? "")}
-              onChange={(event) => setChecklist((current) => ({ ...current, [item]: { status: event.target.value } }))}
+              ariaLabel={t(`items.${item}`)}
+              options={[{ value: "", label: t("chooseResult") }, { value: "PASS", label: t("pass") }, { value: "FAIL", label: t("fail") }, { value: "ESCALATE", label: t("escalate") }]}
+              onChange={(value) => setChecklist((current) => ({ ...current, [item]: { status: value } }))}
               required
-            >
-              <option value="">{t("chooseResult")}</option>
-              <option value="PASS">{t("pass")}</option>
-              <option value="FAIL">{t("fail")}</option>
-              <option value="ESCALATE">{t("escalate")}</option>
-            </select>
+            />
           </label>
         ))}
       </fieldset>
