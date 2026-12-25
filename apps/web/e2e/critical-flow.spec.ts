@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseAppOption } from "./select-helpers";
 
 const enabled = process.env.BETNA_CRITICAL_FLOW_E2E === "1";
 
@@ -49,7 +50,7 @@ test("critical inquiry-to-commission flow stays observable end to end", async ({
   await page.getByLabel("Name").fill("Critical Flow Guest");
   await page.getByLabel("Email").fill(`critical-${Date.now()}@example.test`);
   await page.getByLabel("Phone or WhatsApp").fill("+254711111111");
-  await page.getByRole("combobox", { name: "Rental mode" }).selectOption("LONG_TERM");
+  await chooseAppOption(page, "Rental mode", "Long term");
   await page
     .getByLabel("Message")
     .fill("Please confirm this place is available.");

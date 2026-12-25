@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseAppOption, expectAppOption } from "./select-helpers";
 
 function testSessionCookie(roles: string[]) {
   const payload = Buffer.from(
@@ -28,17 +29,13 @@ test("owner can open a submission form with taxonomy, map pins, and both rental 
     page.getByRole("heading", { name: "List a place" }),
   ).toBeVisible();
   await expect(page.getByLabel("Property title")).toBeVisible();
-  await expect(page.getByLabel("Category", { exact: true })).toHaveValue(
-    "residential",
-  );
+  await expectAppOption(page, "Category", "Residential");
   await expect(page.getByLabel("Subcategory")).toBeVisible();
-  await page.getByLabel("Category", { exact: true }).selectOption("land");
-  await expect(page.getByLabel("Subcategory")).toHaveValue("land");
-  await page
-    .getByLabel("Category", { exact: true })
-    .selectOption("residential");
-  await expect(page.getByLabel("Subcategory")).toHaveValue("apartment");
-  await expect(page.getByLabel("City")).toHaveValue("city-ke-nairobi");
+  await chooseAppOption(page, "Category", "Land");
+  await expect(page.locator('input[name="subcategory"]')).toHaveValue("land");
+  await chooseAppOption(page, "Category", "Residential");
+  await expect(page.locator('input[name="subcategory"]')).toHaveValue("apartment");
+  await expect(page.locator('input[name="cityId"]')).toHaveValue("city-ke-nairobi");
   await expect(page.getByLabel("Public area or neighborhood")).toBeVisible();
   await expect(
     page.getByRole("application", {
@@ -96,5 +93,5 @@ test("owner portfolio and draft edit routes use the owner data boundary", async 
   await expect(
     page.getByRole("heading", { name: "Edit your draft" }),
   ).toBeVisible();
-  await expect(page.getByLabel("City")).toHaveValue("city-ke-nairobi");
+  await expect(page.locator('input[name="cityId"]')).toHaveValue("city-ke-nairobi");
 });

@@ -430,13 +430,18 @@
       "remove": "{name} ኣልግስ",
       "uploadingFile": "{name} ይልኣኽ ኣሎ…",
       "uploading": "ይልኣኽ ኣሎ…",
-      "upload": "ስእልታት ስደድ"
+      "upload": "ስእልታት ስደድ",
+      "savedLabel": "ዝተዓቀቡ ስእልታት ንብረት",
+      "savedTitle": "ኣብ ሰርቨር ተዓቂቡ",
+      "savedImageAlt": "ዝተዓቀበ ስእሊ ንብረት {index}",
+      "processing": "ምርመራ ድሕነት ይካየድ ኣሎ",
+      "loadFailed": "ዝተዓቀቡ ስእልታት ክጽዕን ኣይከኣለን። ኣገዳሲ ገጽ ሓድስካ ፈትን።"
     },
     "reviewActions": {
       "saving": "ግምገማ ይዕቀብ ኣሎ…",
       "approved": "ምርመራ ጸዲቑ",
       "rejected": "ምርመራ ተነጺጉ",
-      "failed": "ግምገማ ኣይተዓወተን፤ እንደገና ፈትን",
+      "failed": "እዚ ግምገማ ክውዳእ ኣይከኣለን። ኩነታት ዝርዝር ርአ እሞ እንደገና ፈትን።",
       "approve": "ኣጽድቕ",
       "reject": "ንጸግ",
       "unauthorized": "ነዚ ተግባር ክትፍጽም ፍቓድ የብልካን።",

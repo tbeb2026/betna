@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { inviteStaff, revokeInvitation } from "./actions";
+import { Select } from "../../components/ui/select";
 
 export type StaffTerritory = { id: string; name: string; country: { name: string } };
 
@@ -14,9 +15,7 @@ export function InvitationForm({ locale, territories }: { locale: string; territ
   return <form className="auth-form" action={action}>
     <input type="hidden" name="locale" value={locale} />
     <label>{t("email")}<input type="email" name="email" autoComplete="email" required maxLength={320} readOnly={pending} /></label>
-    <label>{t("role")}<select name="role" value={role} onChange={(event) => setRole(event.target.value)} disabled={pending}>
-      <option value="VERIFIER">{t("verifier")}</option><option value="ADMIN">{t("admin")}</option>
-    </select></label>
+    <label>{t("role")}<Select name="role" value={role} onChange={setRole} ariaLabel={t("role")} disabled={pending} options={[{ value: "VERIFIER", label: t("verifier") }, { value: "ADMIN", label: t("admin") }]} /></label>
     {role === "VERIFIER" ? <fieldset disabled={pending}><legend>{t("territories")}</legend>
       {territories.map((territory) => <label className="check-label" key={territory.id}><input type="checkbox" name="territoryIds" value={territory.id} checked={selected.includes(territory.id)} onChange={(event) => setSelected(event.target.checked ? [...selected, territory.id] : selected.filter((id) => id !== territory.id))} />{territory.name} — {territory.country.name}</label>)}
       <p className="form-help">{territories.length ? t("verifierHelp") : t("noTerritories")}</p>

@@ -26,6 +26,19 @@ test("public search exposes filters and protected-location copy", async ({
   await expect(page).toHaveURL(/\/en\/search\?.*city=nairobi/);
 });
 
+test("application selects open an in-app listbox and preserve the selected value", async ({
+  page,
+}) => {
+  await page.goto("/en/search");
+
+  const country = page.getByRole("combobox", { name: "Country" });
+  await country.click();
+  await expect(page.getByRole("listbox", { name: "Country" })).toBeVisible();
+  await page.getByRole("option", { name: "Uganda" }).click();
+  await expect(country).toHaveText("Uganda");
+  await expect(page.getByRole("listbox", { name: "Country" })).toBeHidden();
+});
+
 test("localized not-found pages retain the requested document locale", async ({
   page,
 }) => {

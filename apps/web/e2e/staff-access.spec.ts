@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
+import { chooseAppOption } from "./select-helpers";
 
 async function staffSession(context: BrowserContext, role = "ADMIN", mustChangePassword = false) {
   const payload = Buffer.from(JSON.stringify({ userId: "staff-e2e", roles: [role], mustChangePassword })).toString("base64url");
@@ -22,7 +23,7 @@ test("admin invites a territory-limited verifier and can revoke the invitation",
   await page.goto("/en/admin");
   await page.getByRole("link", { name: "Staff access" }).click();
   await page.getByLabel("Staff email").fill("new-verifier@example.test");
-  await page.getByRole("combobox", { name: "Role", exact: true }).selectOption("VERIFIER");
+  await chooseAppOption(page, "Role", "Verifier");
   await page.getByLabel("Nairobi — Kenya").check();
   await page.getByRole("button", { name: "Send invitation" }).click();
   await expect(page.getByRole("status")).toContainText("queued");

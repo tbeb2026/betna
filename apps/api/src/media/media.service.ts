@@ -233,6 +233,29 @@ export class MediaService {
     );
   }
 
+  /** Return an owner's persisted listing images so an edit page can resume safely. */
+  async listListingMedia(actor: MediaActor | string, propertyId: string) {
+    const normalizedActor = this.normalizeActor(actor);
+    await this.assertPropertyAccess(normalizedActor, propertyId, "LISTING");
+    const rows = await this.prisma.media.findMany({
+      where: { propertyId, purpose: "LISTING", status: { not: "REJECTED" } },
+      orderBy: { createdAt: "asc" },
+    });
+    return Promise.all(
+      (rows ?? []).map(async (media: any) => ({
+        id: media.id,
+        status: media.status,
+        isPublic: media.isPublic,
+        contentType: media.contentType,
+        url:
+          media.status === "CLEAN" &&
+          this.isSafeListingObjectKey(media.objectKey, propertyId)
+            ? await this.storage.createSignedReadUrl(media.objectKey)
+            : null,
+      })),
+    );
+  }
+
   async getPrivateUrl(mediaId: string, actor: MediaActor | string) {
     const media = await this.findMedia(mediaId);
     if (

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseAppOption } from "./select-helpers";
 
 test("shows account-free inquiry and prefilled contact actions on a public property", async ({ page }) => {
   await page.route("**/public/inquiries", async (route) =>
@@ -36,7 +37,7 @@ test("rental mode switches the displayed offering and inquiry payload together",
   await page.getByLabel("Email", { exact: true }).fill("amina@example.test");
   await page.getByLabel("Phone or WhatsApp", { exact: true }).fill("+254711111111");
   await page.getByLabel("Message", { exact: true }).fill("I would like to visit.");
-  await page.getByRole("combobox", { name: "Rental mode", exact: true }).selectOption("LONG_TERM");
+  await chooseAppOption(page, "Rental mode", "Long term");
   await expect(page.getByRole("button", { name: "Long-term", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Guests", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Send inquiry", exact: true }).click();

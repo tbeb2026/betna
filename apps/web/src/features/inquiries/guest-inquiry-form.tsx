@@ -3,6 +3,8 @@
 import { FormEvent, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { getApiBaseUrl } from "../../lib/api-client";
+import { readActionError } from "../../lib/action-errors";
+import { Select } from "../../components/ui/select";
 
 export function GuestInquiryForm({
   propertyId,
@@ -56,8 +58,8 @@ export function GuestInquiryForm({
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(15_000),
       });
+      if (!response.ok) throw new Error(await readActionError(response, t("sendFailed")));
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.message ?? t("sendFailed"));
       setReference(body.inquiry?.reference ?? "");
       setStatus(body.reviewExpectation ?? t("sent"));
       element.reset();
@@ -78,7 +80,7 @@ export function GuestInquiryForm({
         <label>{t("name")}<input name="name" required autoComplete="name" /></label>
         <label>{t("email")}<input name="email" type="email" required autoComplete="email" /></label>
         <label>{t("phone")}<input name="phone" required autoComplete="tel" /></label>
-        <label>{t("mode")}<select name="mode" value={mode} disabled={busy} onChange={(event) => { const next = event.target.value as typeof mode; setMode(next); onModeChange?.(next); }}>{(!offerings || offerings.some((item) => item.mode === "SHORT_STAY")) ? <option value="SHORT_STAY">{t("shortStay")}</option> : null}{(!offerings || offerings.some((item) => item.mode === "LONG_TERM")) ? <option value="LONG_TERM">{t("longTerm")}</option> : null}</select></label>
+        <label>{t("mode")}<Select name="mode" value={mode} ariaLabel={t("mode")} disabled={busy} onChange={(value) => { const next = value as typeof mode; setMode(next); onModeChange?.(next); }} options={[...((!offerings || offerings.some((item) => item.mode === "SHORT_STAY")) ? [{ value: "SHORT_STAY", label: t("shortStay") }] : []), ...((!offerings || offerings.some((item) => item.mode === "LONG_TERM")) ? [{ value: "LONG_TERM", label: t("longTerm") }] : [])]} /></label>
         <label>{t("startDate")}<input name="startDate" type="date" /></label>
         {mode === "SHORT_STAY" ? <><label>{t("endDate")}<input name="endDate" type="date" /></label>
         <label>{t("guests")}<input name="guests" type="number" min="1" max="100" /></label></> : null}

@@ -94,6 +94,34 @@ describe("MediaService", () => {
     );
   });
 
+  it("lists an owner's saved listing images with signed read URLs", async () => {
+    const prisma = makePrisma();
+    prisma.media.findMany = vi.fn().mockResolvedValue([
+      {
+        id: "media-clean",
+        propertyId: "property-1",
+        purpose: "LISTING",
+        status: "CLEAN",
+        objectKey: "public/listings/property-1/media-clean/original.jpg",
+        contentType: "image/jpeg",
+        sizeBytes: BigInt(1200),
+        isPublic: false,
+      },
+    ]);
+    const service = new MediaService(prisma, makeStorage() as any);
+
+    await expect(service.listListingMedia(owner, "property-1")).resolves.toEqual([
+      expect.objectContaining({
+        id: "media-clean",
+        status: "CLEAN",
+        url: "https://cdn.example.test/public/listings/property-1/media-clean/original.jpg",
+      }),
+    ]);
+    expect(prisma.property.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "property-1", ownerId: "owner-1" },
+    }));
+  });
+
   it("does not serve public variants when property verification has no expiry", async () => {
     const prisma = makePrisma({
       id: "media-1",

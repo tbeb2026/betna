@@ -63,6 +63,16 @@ export class MediaController {
     return this.media.completeUpload(id, request.user);
   }
 
+  @Get("property/:propertyId")
+  @UseGuards(AuthSessionGuard, RolesGuard)
+  @Roles("OWNER", "ADMIN")
+  listPropertyMedia(
+    @Req() request: RequestWithUser,
+    @Param("propertyId", new ParseUUIDPipe({ version: "4" })) propertyId: string,
+  ) {
+    return this.media.listListingMedia(request.user, propertyId);
+  }
+
   @Get(":id/variants")
   publicVariants(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
     return this.media.getPublicVariants(id);
