@@ -10,7 +10,7 @@ function testSessionCookie(roles: string[]) {
   return `test.${payload}`;
 }
 
-test("owner can open a submission form with taxonomy, private address, and both rental modes", async ({
+test("owner can open a submission form with taxonomy, map pins, and both rental modes", async ({
   context,
   page,
 }) => {
@@ -40,12 +40,26 @@ test("owner can open a submission form with taxonomy, private address, and both 
   await expect(page.getByLabel("Subcategory")).toHaveValue("apartment");
   await expect(page.getByLabel("City")).toHaveValue("city-ke-nairobi");
   await expect(page.getByLabel("Public area or neighborhood")).toBeVisible();
-  await expect(page.getByLabel("Approximate latitude")).toHaveValue("-1.2921");
-  await expect(page.getByLabel("Approximate longitude")).toHaveValue("36.7875");
-  await expect(page.getByLabel("Exact latitude (private)")).toHaveValue(
+  await expect(
+    page.getByRole("application", {
+      name: "Public map pin. Click the map to place a pin.",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("application", {
+      name: "Private verification pin. Click the map to place a pin.",
+    }),
+  ).toBeVisible();
+  await expect(page.locator('input[name="publicLatitude"]')).toHaveValue(
+    "-1.2921",
+  );
+  await expect(page.locator('input[name="publicLongitude"]')).toHaveValue(
+    "36.7875",
+  );
+  await expect(page.locator('input[name="exactLatitude"]')).toHaveValue(
     "-1.2901",
   );
-  await expect(page.getByLabel("Exact longitude (private)")).toHaveValue(
+  await expect(page.locator('input[name="exactLongitude"]')).toHaveValue(
     "36.7895",
   );
   await expect(page.getByLabel("Exact address (private)")).toBeVisible();
