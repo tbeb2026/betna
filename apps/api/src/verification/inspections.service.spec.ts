@@ -227,6 +227,33 @@ describe("InspectionsService", () => {
     );
   });
 
+  it("keeps direct approval successful when post-approval notification delivery fails", async () => {
+    const { prisma, rows } = makePrisma();
+    Object.assign(rows.get("inspection-1"), {
+      property: { category: "residential", status: "PENDING_REVIEW", ownerId: "owner-1" },
+    });
+    const audit = { record: vi.fn().mockResolvedValue({ id: "audit-1" }) };
+    const notifications = {
+      enqueue: vi.fn().mockRejectedValue(new Error("notification provider unavailable")),
+    };
+    const service = new InspectionsService(
+      prisma,
+      new AssignmentsService(prisma),
+      new ChecklistService(prisma),
+      audit as any,
+      notifications as any,
+    );
+
+    const approved = await service.adminDirectApprove(
+      "inspection-1",
+      { id: "admin-1", roles: ["ADMIN"] },
+      "Manual identity check completed.",
+    );
+
+    expect(approved.status).toBe("APPROVED");
+    expect(notifications.enqueue).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects direct approval for non-admins and terminal properties", async () => {
     const { prisma, rows } = makePrisma();
     const service = makeService(prisma);

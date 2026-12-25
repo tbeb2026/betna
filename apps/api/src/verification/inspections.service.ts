@@ -26,6 +26,8 @@ type Submission = {
   requestKey?: string;
 };
 
+type NotificationEventInput = Parameters<NotificationService["enqueue"]>[0];
+
 @Injectable()
 export class InspectionsService {
   private readonly syncedEvidence = new Map<string, Set<string>>();
@@ -483,12 +485,12 @@ export class InspectionsService {
       });
       return this.findInspection(inspectionId, tx);
     });
-    if (this.notifications) {
+    await this.enqueueNotificationBestEffort(`INSPECTION_${decision}`, async () => {
       const recipients = await this.notificationRecipients({
         ownerId: reviewed.property?.ownerId,
         verifierId: reviewed.verifierId,
       });
-      await this.notifications.enqueue({
+      return {
         type: `INSPECTION_${decision}`,
         messageKey: decision === "APPROVED" ? "verification.approved" : "verification.rejected",
         idempotencyKey: `inspection-review:${inspectionId}:${decision}:${reviewed.updatedAt?.toISOString() ?? "latest"}`,
@@ -500,8 +502,8 @@ export class InspectionsService {
           propertyStatus: reviewed.property?.status,
         },
         channels: ["IN_APP", "EMAIL", "WHATSAPP"],
-      });
-    }
+      };
+    });
     return reviewed;
   }
 
@@ -586,9 +588,9 @@ export class InspectionsService {
       return this.findInspection(inspectionId, tx);
     });
 
-    if (this.notifications) {
+    await this.enqueueNotificationBestEffort("INSPECTION_DIRECT_APPROVED", async () => {
       const recipients = await this.notificationRecipients({ ownerId: approved.property?.ownerId });
-      await this.notifications.enqueue({
+      return {
         type: "INSPECTION_DIRECT_APPROVED",
         messageKey: "verification.directApproved",
         idempotencyKey: `inspection-direct-approval:${inspectionId}:${approved.updatedAt?.toISOString() ?? "latest"}`,
@@ -600,8 +602,8 @@ export class InspectionsService {
           propertyStatus: approved.property?.status,
         },
         channels: ["IN_APP", "EMAIL", "WHATSAPP"],
-      });
-    }
+      };
+    });
     return approved;
   }
 
@@ -722,6 +724,22 @@ export class InspectionsService {
       if (row && !rows.some((candidate) => candidate.id === row.id)) rows.push(row);
     }
     return rows.map((row) => ({ userId: row.id, email: row.email, phone: row.phone, locale: row.preferredLocale ?? "en" }));
+  }
+
+  /** Notification delivery is a side effect; it must not turn a committed review into a false failure. */
+  private async enqueueNotificationBestEffort(
+    event: string,
+    build: () => Promise<NotificationEventInput>,
+  ) {
+    if (!this.notifications) return;
+    try {
+      await this.notifications.enqueue(await build());
+    } catch (error) {
+      console.error("verification_notification_enqueue_failed", {
+        event,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   private async withTransaction<T>(work: (tx: any) => Promise<T>) {
