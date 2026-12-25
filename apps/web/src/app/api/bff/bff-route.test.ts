@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildProxyHeaders, proxyUpstreamRequest } from "./[...path]/route";
+import { buildProxyHeaders, proxyUpstreamRequest } from "./bff-proxy";
 
 describe("BFF API proxy", () => {
   it("does not forward hop-by-hop or browser session headers upstream", () => {
