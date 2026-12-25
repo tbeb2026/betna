@@ -66,3 +66,28 @@ test("verifiers cannot open staff administration and missing invitation links ar
   await expect(page.getByRole("main").getByRole("alert")).toContainText("invitation link");
   await expect(page.getByRole("button", { name: "Activate staff account" })).toHaveCount(0);
 });
+
+test("admin direct approval uses an accessible reason dialog", async ({ page, context }) => {
+  await staffSession(context);
+  let directApprovalRequests = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/direct-approve")) directApprovalRequests += 1;
+  });
+
+  await page.goto("/en/admin/verification");
+  await page.getByRole("button", { name: "Approve directly (admin)" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Approve draft directly" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Approve and record" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(directApprovalRequests).toBe(0);
+
+  await page.getByRole("button", { name: "Approve directly (admin)" }).click();
+  await dialog.getByLabel("Reason for bypassing verifier review").fill("Manual identity check completed");
+  await expect(dialog.getByRole("button", { name: "Approve and record" })).toBeEnabled();
+  await dialog.getByRole("button", { name: "Approve and record" }).click();
+  await expect(page.getByRole("status")).toContainText("Direct approval recorded");
+  expect(directApprovalRequests).toBe(1);
+});

@@ -451,6 +451,12 @@
       "directReasonLabel": "Reason for bypassing verifier review",
       "directReasonPlaceholder": "Explain why an admin is approving this without a verifier.",
       "directApprovalConfirm": "Approve this draft directly? This bypasses verifier review and is permanently audited.",
+      "directApprovalTitle": "Approve draft directly",
+      "directApprovalDescription": "This bypasses verifier review. Add a clear reason; the action is permanently recorded in the audit log.",
+      "directApprovalCancel": "Cancel",
+      "directApprovalConfirmButton": "Approve and record",
+      "directReasonRequired": "A reason is required before you can approve directly.",
+      "closeDialog": "Close dialog",
       "directApproved": "Direct approval recorded."
     },
     "commissionActions": {
