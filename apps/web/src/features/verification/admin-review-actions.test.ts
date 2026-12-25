@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { assignmentPath, canAssignInspection, directApprovalPath } from "./admin-review-actions";
+import {
+  assignmentPath,
+  canAssignInspection,
+  canSubmitDirectApproval,
+  directApprovalPath,
+} from "./admin-review-actions";
 
 describe("admin verification assignment action", () => {
   it("offers assignment only for draft inspections with eligible verifiers", () => {
@@ -18,5 +23,12 @@ describe("admin verification assignment action", () => {
     expect(directApprovalPath("inspection/with spaces")).toBe(
       "/verification/inspections/inspection%2Fwith%20spaces/direct-approve",
     );
+  });
+
+  it("allows direct approval only with a trimmed reason while idle", () => {
+    expect(canSubmitDirectApproval("Manual identity check completed", false, "DRAFT")).toBe(true);
+    expect(canSubmitDirectApproval("   ", false, "DRAFT")).toBe(false);
+    expect(canSubmitDirectApproval("Manual identity check completed", true, "DRAFT")).toBe(false);
+    expect(canSubmitDirectApproval("Manual identity check completed", false, "READY_FOR_REVIEW")).toBe(false);
   });
 });

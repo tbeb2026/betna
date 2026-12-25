@@ -35,6 +35,14 @@ const ownerDraft = {
   longTermPrice: 120000,
 };
 
+const adminReviewDraft = {
+  id: "inspection-admin-e2e",
+  propertyId: "property-1",
+  status: "DRAFT",
+  verifierId: null,
+  property: { id: "property-1", title: "Admin review home", category: "residential" },
+};
+
 function json(response, status, body) {
   response.writeHead(status, { "content-type": "application/json" });
   response.end(JSON.stringify(body));
@@ -163,13 +171,31 @@ const server = http.createServer(async (request, response) => {
     json(response, 200, ownerDraft);
     return;
   }
-  if (request.method === "GET" && /^\/verification\/inspections\/[^/]+$/.test(url.pathname)) {
+  if (request.method === "GET" && /^\/verification\/inspections\/(?!review$)[^/]+$/.test(url.pathname)) {
     json(response, 200, {
       id: url.pathname.split("/").pop(),
       propertyId: "property-1",
       status: "ASSIGNED",
       property: { id: "property-1", category: "residential" },
     });
+    return;
+  }
+  if (request.method === "GET" && url.pathname === "/verification/inspections/review") {
+    json(response, 200, [adminReviewDraft]);
+    return;
+  }
+  if (request.method === "GET" && url.pathname === "/verification/verifiers") {
+    json(response, 200, []);
+    return;
+  }
+  if (request.method === "POST" && /^\/verification\/inspections\/[^/]+\/direct-approve$/.test(url.pathname)) {
+    const body = await readBody(request);
+    if (!String(body.reason ?? "").trim()) {
+      json(response, 400, { message: "Reason is required" });
+      return;
+    }
+    adminReviewDraft.status = "READY_FOR_REVIEW";
+    json(response, 200, { status: "APPROVED" });
     return;
   }
   if (request.method === "GET" && url.pathname === "/owner/properties/taxonomy") {

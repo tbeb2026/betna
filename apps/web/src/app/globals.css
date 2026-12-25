@@ -316,6 +316,42 @@ textarea:focus-visible {
   outline-offset: 3px;
 }
 
+/* Every form control shares the same surface, placeholder, and state rules. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select,
+textarea {
+  background-color: var(--surface);
+  border: 1px solid #cbd7d1;
+  border-radius: 0.7rem;
+  color: var(--ink);
+  font: inherit;
+  min-height: 2.9rem;
+  padding: 0.68rem 0.85rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  width: 100%;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #81908a;
+  opacity: 1;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):hover,
+textarea:hover,
+select:hover {
+  background-color: #f7fbf9;
+  border-color: #8ab7a6;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):disabled,
+textarea:disabled,
+select:disabled {
+  background-color: #f1f4f2;
+  cursor: not-allowed;
+  opacity: 0.68;
+}
+
 /* Shared form controls -------------------------------------------------- */
 select {
   appearance: none;
@@ -350,6 +386,122 @@ select:hover {
 select:disabled {
   cursor: not-allowed;
   opacity: 0.65;
+}
+
+/* Shared in-page confirmation popup ------------------------------------ */
+.ui-dialog-backdrop {
+  align-items: center;
+  background: rgb(14 32 27 / 58%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 50;
+}
+
+.ui-dialog {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 0 1.5rem 4rem rgb(10 30 24 / 24%);
+  max-width: 34rem;
+  padding: 1.35rem;
+  width: min(100%, 34rem);
+}
+
+.ui-dialog-header {
+  align-items: flex-start;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.ui-dialog-header h2 {
+  font-size: clamp(1.2rem, 3vw, 1.55rem);
+  margin: 0;
+}
+
+.ui-dialog-header p {
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0.55rem 0 0;
+}
+
+.ui-dialog-close {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 1.35rem;
+  height: 2.15rem;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  width: 2.15rem;
+}
+
+.ui-dialog-body {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 1.25rem;
+}
+
+.ui-dialog-body textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.ui-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.admin-direct-approval {
+  align-items: center;
+  background: #fffaf1;
+  border: 1px solid #f0d6a5;
+  border-radius: 0.8rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  width: 100%;
+}
+
+.admin-direct-approval strong {
+  color: #805719;
+  display: block;
+}
+
+.admin-direct-approval .form-help {
+  margin: 0.25rem 0 0;
+}
+
+@media (max-width: 640px) {
+  .admin-direct-approval {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-direct-approval .button {
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input,
+  select,
+  textarea {
+    transition: none;
+  }
 }
 
 .button.small {

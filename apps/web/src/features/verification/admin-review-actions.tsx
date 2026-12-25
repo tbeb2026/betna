@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ConfirmDialog } from "../../components/ui/dialog";
 
 export type EligibleVerifier = {
   id: string;
@@ -15,6 +16,14 @@ export function canAssignInspection(
   eligibleVerifiers: EligibleVerifier[],
 ) {
   return status === "DRAFT" && eligibleVerifiers.length > 0;
+}
+
+export function canSubmitDirectApproval(
+  reason: string,
+  busy: boolean,
+  status: string,
+) {
+  return status === "DRAFT" && !busy && Boolean(reason.trim());
 }
 
 export function assignmentPath(inspectionId: string) {
@@ -42,6 +51,8 @@ export function AdminReviewActions({
   const [assignedVerifierId, setAssignedVerifierId] = useState(verifierId ?? "");
   const [busy, setBusy] = useState(false);
   const [directReason, setDirectReason] = useState("");
+  const [directApprovalOpen, setDirectApprovalOpen] = useState(false);
+  const directApprovalTriggerRef = useRef<HTMLButtonElement>(null);
   const t = useTranslations("portal.reviewActions");
 
   async function assign() {
@@ -108,8 +119,8 @@ export function AdminReviewActions({
 
   async function directApprove() {
     const reason = directReason.trim();
-    if (!reason || status !== "DRAFT") return;
-    if (!window.confirm(t("directApprovalConfirm"))) return;
+    if (!canSubmitDirectApproval(reason, busy, status)) return;
+    setDirectApprovalOpen(false);
     setBusy(true);
     setMessage(t("saving"));
     try {
@@ -168,6 +179,35 @@ export function AdminReviewActions({
         ) : null}
         {assigned ? <span className="form-help">{t("assignedTo", { name: assigned.name })}</span> : null}
         <div className="admin-direct-approval">
+          <div>
+            <strong>{t("directReasonLabel")}</strong>
+            <p className="form-help">{t("directApprovalDescription")}</p>
+          </div>
+          <button
+            ref={directApprovalTriggerRef}
+            className="button secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => setDirectApprovalOpen(true)}
+          >
+            {t("directApprove")}
+          </button>
+        </div>
+        <span className="form-help" role="status" aria-live="polite">{message}</span>
+        <ConfirmDialog
+          open={directApprovalOpen}
+          title={t("directApprovalTitle")}
+          description={t("directApprovalConfirm")}
+          cancelLabel={t("directApprovalCancel")}
+          confirmLabel={t("directApprovalConfirmButton")}
+          closeLabel={t("closeDialog")}
+          busyLabel={t("saving")}
+          busy={busy}
+          confirmDisabled={!directReason.trim()}
+          onClose={() => setDirectApprovalOpen(false)}
+          onConfirm={() => void directApprove()}
+          restoreFocusRef={directApprovalTriggerRef}
+        >
           <label htmlFor={`direct-reason-${inspectionId}`}>{t("directReasonLabel")}</label>
           <textarea
             id={`direct-reason-${inspectionId}`}
@@ -176,17 +216,11 @@ export function AdminReviewActions({
             disabled={busy}
             placeholder={t("directReasonPlaceholder")}
             onChange={(event) => setDirectReason(event.target.value)}
+            required
+            data-dialog-autofocus
           />
-          <button
-            className="button secondary"
-            type="button"
-            disabled={busy || !directReason.trim()}
-            onClick={() => void directApprove()}
-          >
-            {t("directApprove")}
-          </button>
-        </div>
-        <span className="form-help" role="status" aria-live="polite">{message}</span>
+          {!directReason.trim() ? <span className="form-error">{t("directReasonRequired")}</span> : null}
+        </ConfirmDialog>
       </div>
     );
   }

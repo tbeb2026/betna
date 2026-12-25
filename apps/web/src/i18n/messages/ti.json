@@ -451,6 +451,12 @@
       "directReasonLabel": "ምኽንያት ምሕላፍ ምርመራ ኣረጋጋጺ",
       "directReasonPlaceholder": "ኣስተዳዳሪ ብዘይ ኣረጋጋጺ ስለምንታይ ከም ዘጽድቕ ግለጽ።",
       "directApprovalConfirm": "ነዚ ረቂቕ ብቐጥታ ከተጽድቖ ዲኻ? ምርመራ ኣረጋጋጺ ይሓልፍ እሞ ኣብ ኦዲት ይመዝገብ።",
+      "directApprovalTitle": "ረቂቕ ብቐጥታ ኣጽድቕ",
+      "directApprovalDescription": "እዚ ምርመራ ኣረጋጋጺ ይሓልፍ። ንጹር ምኽንያት ግለጽ፤ እቲ ተግባር ኣብ ኦዲት ይምዝገብ።",
+      "directApprovalCancel": "ሰርዝ",
+      "directApprovalConfirmButton": "ኣጽድቕን መዝግብን",
+      "directReasonRequired": "ብቐጥታ ቅድሚ ምጽዳቕ ምኽንያት የድሊ።",
+      "closeDialog": "መስኮት ዕጸው",
       "directApproved": "ብቐጥታ ምጽዳቕ ተመዝጊቡ።"
     },
     "commissionActions": {
