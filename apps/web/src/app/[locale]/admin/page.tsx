@@ -15,13 +15,16 @@ export default async function AdminPage({
     locale,
     namespace: "portal.categories",
   });
-  const queue = await getAdminReviewQueue();
+  const queueResult = await getAdminReviewQueue();
+  const queue = queueResult.inspections;
   return (
     <div className="portal-card admin-overview-card">
       <p className="eyebrow">{t("verificationEyebrow")}</p>
       <h2>{t("reviewQueueTitle")}</h2>
       <p className="form-help">{t("reviewQueueDescription")}</p>
-      {queue.length ? (
+      {queueResult.unavailable ? (
+        <p className="form-error">{t("verificationUnavailable")}</p>
+      ) : queue.length ? (
         <div className="property-grid admin-queue-grid">
           {queue.map((inspection) => (
             <article

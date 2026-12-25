@@ -282,6 +282,7 @@
       "awaitingAssignment": "ምድባ ኣረጋጋጺ ይጽበ",
       "readyForReview": "ንግምገማ ድሉው",
       "emptyVerification": "ንግምገማ ዝጽበ ዝተሰማምዐ ምርመራ የለን።",
+      "verificationUnavailable": "ዝርዝር ግምገማ ሕጂ ኣይርከብን። በጃኻ እንደገና ፈትን።",
       "reviewQueueTitle": "ዝርዝር ግምገማ",
       "reviewQueueDescription": "ምቕራባትን ውሳነታት ምርመራን ኣብዚ ክርአ እዩ።",
       "openVerificationQueue": "ዝርዝር ምርመራ ክፈት"

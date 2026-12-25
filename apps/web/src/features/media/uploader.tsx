@@ -79,6 +79,7 @@ export function MediaUploader({
     if (!selected.length || uploading) return;
     setUploading(true);
     setMessage("");
+    let remaining = [...selected];
     try {
       for (const file of selected) {
         setUploadingName(file.name);
@@ -135,10 +136,11 @@ export function MediaUploader({
         const completion = (await completeResponse
           .json()
           .catch(() => null)) as { status?: string } | null;
+        remaining = remaining.filter((candidate) => candidate !== file);
+        setSelected(remaining);
         if (completion?.status === "REJECTED")
           throw new Error(t("rejected", { name: file.name }));
       }
-      setSelected([]);
       if (inputRef.current) inputRef.current.value = "";
       setMessage(t("complete"));
     } catch (error) {

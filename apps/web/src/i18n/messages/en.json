@@ -282,6 +282,7 @@
       "awaitingAssignment": "Awaiting verifier assignment",
       "readyForReview": "Ready for review",
       "emptyVerification": "No synchronized inspections are waiting for review.",
+      "verificationUnavailable": "The review queue is temporarily unavailable. Please try again.",
       "reviewQueueTitle": "Review queue",
       "reviewQueueDescription": "Submissions and verification decisions will appear here.",
       "openVerificationQueue": "Open verification queue"
