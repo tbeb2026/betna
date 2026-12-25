@@ -25,3 +25,14 @@ test("WhatsApp requests a code before showing code entry and supports changing n
   await expect(page.getByLabel("Verification code", { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+test("password sign-in keeps the email and explains how to retry after invalid credentials", async ({ page }) => {
+  await page.goto("/en/sign-in");
+  await page.getByLabel("Email address", { exact: true }).fill("owner@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+  await expect(page.locator("p.form-error")).toContainText("email or password");
+  await expect(page.locator("p.form-error")).toContainText("try again");
+  await expect(page.getByLabel("Email address", { exact: true })).toHaveValue("owner@example.com");
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
+});

@@ -1,6 +1,9 @@
 import { Link } from "../../../../i18n/navigation";
 import { getOwnerProperties } from "../../../../features/properties/owner-properties";
+import { OwnerPropertyActions } from "../../../../features/properties/owner-property-actions";
 import { getTranslations } from "next-intl/server";
+
+export const dynamic = "force-dynamic";
 
 type OwnerProperty = {
   id: string;
@@ -15,10 +18,20 @@ type OwnerProperty = {
   }>;
 };
 
-export default async function OwnerPropertiesPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function OwnerPropertiesPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "portal.ownerListings" });
-  const statusT = await getTranslations({ locale, namespace: "portal.statuses" });
+  const t = await getTranslations({
+    locale,
+    namespace: "portal.ownerListings",
+  });
+  const statusT = await getTranslations({
+    locale,
+    namespace: "portal.statuses",
+  });
   const properties = await getOwnerProperties<OwnerProperty>();
   return (
     <div className="portal-card">
@@ -32,36 +45,51 @@ export default async function OwnerPropertiesPage({ params }: { params: Promise<
         </Link>
       </div>
       {properties.length === 0 ? (
-        <p className="form-help">
-          {t("empty")}
-        </p>
+        <p className="form-help">{t("empty")}</p>
       ) : (
-        <div className="property-list">
+        <div className="property-grid owner-property-grid">
           {properties.map((property) => (
-            <article className="property-list-item" key={property.id}>
-              <div>
-                <p className="eyebrow">
-                  {statusT.has(property.status) ? statusT(property.status) : statusT("UNPUBLISHED")}
-                </p>
-                <h3>{property.title}</h3>
-                <p className="form-help">
-                  {property.city?.name ??
-                    property.publicLocationLabel ??
-                    t("managedLocation")}
-                </p>
+            <article
+              className="portal-card property-card owner-property-card"
+              key={property.id}
+            >
+              <div
+                className="property-card-media owner-property-card-media"
+                aria-hidden="true"
+              >
+                <span>Betna</span>
               </div>
-              {!["REJECTED", "FRAUD_REVIEW"].includes(property.status) ? (
-                <Link
-                  className="button secondary"
-                  href={`/owner/properties/${property.id}/edit`}
-                >
-                  {property.status === "DRAFT"
-                    ? t("editDraft")
-                    : property.status === "PAUSED"
-                      ? t("renewListing")
-                      : t("requestEdit")}
-                </Link>
-              ) : null}
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">
+                    {statusT.has(property.status)
+                      ? statusT(property.status)
+                      : statusT("UNPUBLISHED")}
+                  </p>
+                  <h2>{property.title}</h2>
+                </div>
+              </div>
+              <p className="form-help">
+                {property.city?.name ??
+                  property.publicLocationLabel ??
+                  t("managedLocation")}
+              </p>
+              <div className="property-card-meta">
+                <strong>
+                  {property.offerings?.[0]
+                    ? `${property.offerings[0].currency} ${Number(property.offerings[0].basePrice).toLocaleString()}`
+                    : t("priceOnRequest")}
+                </strong>
+                <span>
+                  {property.offerings?.[0]?.mode === "LONG_TERM"
+                    ? t("longTerm")
+                    : t("shortStay")}
+                </span>
+              </div>
+              <OwnerPropertyActions
+                propertyId={property.id}
+                status={property.status}
+              />
             </article>
           ))}
         </div>

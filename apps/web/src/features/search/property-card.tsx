@@ -50,15 +50,19 @@ export function PropertyCard({ property }: { property: PublicProperty }) {
   const badge = t.has(`badges.${badgeKey}`)
     ? t(`badges.${badgeKey}`)
     : t("verifiedByBetna");
+  const cover = property.media.find((media) => media.url);
   return (
     <article className="portal-card property-card" data-testid="property-card">
       <div className="property-card-media" aria-hidden="true">
-        {property.media[0] ? (
-          <img
-            src={property.media[0].url ?? property.media[0].objectKey}
-            alt=""
-            loading="lazy"
-          />
+        {cover ? (
+          <>
+            <img src={cover.url} alt="" loading="lazy" />
+            {property.media.length > 1 ? (
+              <span className="property-card-media-count">
+                {property.media.length} photos
+              </span>
+            ) : null}
+          </>
         ) : (
           <span>{t("verifiedPlace")}</span>
         )}

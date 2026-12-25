@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { OfferingForm } from "./offering-form";
+import { LocationMapPicker } from "./location-map-picker";
+import { MediaUploader } from "../media/uploader";
 import {
   saveOwnerProperty,
   type OwnerPropertyActionState,
@@ -79,6 +81,19 @@ export function PropertyForm({
   const initialPublicLongitude = Number(
     initialProperty?.publicLongitude ?? 36.7875,
   );
+  const [publicCoordinate, setPublicCoordinate] = useState({
+    latitude: initialPublicLatitude,
+    longitude: initialPublicLongitude,
+  });
+  const [exactCoordinate, setExactCoordinate] = useState({
+    latitude: Number(
+      initialProperty?.exactLatitude ?? offsetCoordinate(initialPublicLatitude),
+    ),
+    longitude: Number(
+      initialProperty?.exactLongitude ??
+        offsetCoordinate(initialPublicLongitude),
+    ),
+  });
 
   return (
     <form className="property-form" action={formAction}>
@@ -178,9 +193,7 @@ export function PropertyForm({
 
       <fieldset className="form-section">
         <legend>{t("location")}</legend>
-        <p className="form-help">
-          {t("locationHelp")}
-        </p>
+        <p className="form-help">{t("locationHelp")}</p>
         <label htmlFor="public-location">{t("publicLocation")}</label>
         <input
           id="public-location"
@@ -189,30 +202,27 @@ export function PropertyForm({
           defaultValue={value(initialProperty?.publicLocationLabel)}
           required
         />
-        <div className="coordinate-grid">
-          <label htmlFor="public-latitude">{t("approximateLatitude")}</label>
-          <input
-            id="public-latitude"
-            name="publicLatitude"
-            type="number"
-            step="any"
-            min="-90"
-            max="90"
-            defaultValue={initialPublicLatitude}
-            required
-          />
-          <label htmlFor="public-longitude">{t("approximateLongitude")}</label>
-          <input
-            id="public-longitude"
-            name="publicLongitude"
-            type="number"
-            step="any"
-            min="-180"
-            max="180"
-            defaultValue={initialPublicLongitude}
-            required
-          />
-        </div>
+        <input
+          type="hidden"
+          name="publicLatitude"
+          value={publicCoordinate.latitude}
+        />
+        <input
+          type="hidden"
+          name="publicLongitude"
+          value={publicCoordinate.longitude}
+        />
+        <LocationMapPicker
+          id="public-location-map"
+          label={t("approximateMap")}
+          help={t("approximateMapHelp")}
+          latitude={publicCoordinate.latitude}
+          longitude={publicCoordinate.longitude}
+          onChange={setPublicCoordinate}
+          useCurrentLocationLabel={t("useCurrentLocation")}
+          clickHint={t("clickMapHint")}
+          unavailableMessage={t("locationUnavailable")}
+        />
         <label htmlFor="exact-address">{t("exactAddress")}</label>
         <input
           id="exact-address"
@@ -221,36 +231,28 @@ export function PropertyForm({
           defaultValue={value(initialProperty?.exactAddress)}
           required
         />
-        <div className="coordinate-grid">
-          <label htmlFor="exact-latitude">{t("exactLatitude")}</label>
-          <input
-            id="exact-latitude"
-            name="exactLatitude"
-            type="number"
-            step="any"
-            min="-90"
-            max="90"
-            defaultValue={Number(
-              initialProperty?.exactLatitude ??
-                offsetCoordinate(initialPublicLatitude),
-            )}
-            required
-          />
-          <label htmlFor="exact-longitude">{t("exactLongitude")}</label>
-          <input
-            id="exact-longitude"
-            name="exactLongitude"
-            type="number"
-            step="any"
-            min="-180"
-            max="180"
-            defaultValue={Number(
-              initialProperty?.exactLongitude ??
-                offsetCoordinate(initialPublicLongitude),
-            )}
-            required
-          />
-        </div>
+        <input
+          type="hidden"
+          name="exactLatitude"
+          value={exactCoordinate.latitude}
+        />
+        <input
+          type="hidden"
+          name="exactLongitude"
+          value={exactCoordinate.longitude}
+        />
+        <LocationMapPicker
+          id="exact-location-map"
+          label={t("exactMap")}
+          help={t("exactMapHelp")}
+          latitude={exactCoordinate.latitude}
+          longitude={exactCoordinate.longitude}
+          onChange={setExactCoordinate}
+          privatePin
+          useCurrentLocationLabel={t("useCurrentLocation")}
+          clickHint={t("clickMapHint")}
+          unavailableMessage={t("locationUnavailable")}
+        />
       </fieldset>
 
       <OfferingForm currency={currency} initialProperty={initialProperty} />
@@ -276,6 +278,12 @@ export function PropertyForm({
         >
           {state.message}
         </p>
+      ) : null}
+      {!propertyId && state.propertyId ? (
+        <>
+          <p className="form-success">{t("photosNext")}</p>
+          <MediaUploader propertyId={state.propertyId} />
+        </>
       ) : null}
       <div className="actions">
         <button

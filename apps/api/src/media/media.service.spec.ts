@@ -66,22 +66,32 @@ describe("MediaService", () => {
     prisma.inspectionEvidence = { upsert: vi.fn().mockResolvedValue({}) };
     const service = new MediaService(prisma, makeStorage() as any);
 
-    await service.createUploadTarget({
-      id: "verifier-1",
-      roles: ["VERIFIER"],
-      territoryIds: ["territory-1"],
-    }, "INSPECTION_EVIDENCE", {
-      propertyId: "property-1",
-      inspectionId: "inspection-1",
-      contentType: "image/jpeg",
-      sizeBytes: 1200,
-      fileName: "evidence.jpg",
-    });
+    await service.createUploadTarget(
+      {
+        id: "verifier-1",
+        roles: ["VERIFIER"],
+        territoryIds: ["territory-1"],
+      },
+      "INSPECTION_EVIDENCE",
+      {
+        propertyId: "property-1",
+        inspectionId: "inspection-1",
+        contentType: "image/jpeg",
+        sizeBytes: 1200,
+        fileName: "evidence.jpg",
+      },
+    );
 
-    expect(prisma.inspectionEvidence.upsert).toHaveBeenCalledWith(expect.objectContaining({
-      where: { inspectionId_mediaId: expect.objectContaining({ inspectionId: "inspection-1" }) },
-      create: expect.objectContaining({ inspectionId: "inspection-1" }),
-    }));
+    expect(prisma.inspectionEvidence.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          inspectionId_mediaId: expect.objectContaining({
+            inspectionId: "inspection-1",
+          }),
+        },
+        create: expect.objectContaining({ inspectionId: "inspection-1" }),
+      }),
+    );
   });
 
   it("does not serve public variants when property verification has no expiry", async () => {
@@ -102,13 +112,17 @@ describe("MediaService", () => {
     });
     const service = new MediaService(prisma, makeStorage() as any);
 
-    await expect(service.getPublicVariants("media-1")).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.getPublicVariants("media-1")).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     prisma.property.findUnique.mockResolvedValueOnce({
       id: "property-1",
       status: "PUBLISHED",
       verificationValidUntil: new Date("2020-01-01T00:00:00.000Z"),
     });
-    await expect(service.getPublicVariants("media-1")).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.getPublicVariants("media-1")).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it("blocks executable uploads before creating a signed target", async () => {
@@ -175,7 +189,7 @@ describe("MediaService", () => {
     );
   });
 
-  it("does not publish a listing when responsive variant generation fails", async () => {
+  it("keeps a clean original available when responsive variant generation fails", async () => {
     const storage = makeStorage();
     (storage as any).generateVariants = vi.fn(async () => {
       throw new Error("image processor unavailable");
@@ -183,10 +197,14 @@ describe("MediaService", () => {
     const prisma = makePrisma();
     const service = new MediaService(prisma, storage as any);
 
-    await expect(service.completeUpload("media-1", owner)).rejects.toThrow(
-      "image processor unavailable",
+    const completed = await service.completeUpload("media-1", owner);
+    expect(completed.status).toBe("CLEAN");
+    expect(completed.isPublic).toBe(true);
+    expect(prisma.media.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "CLEAN", isPublic: true }),
+      }),
     );
-    expect(prisma.media.update).not.toHaveBeenCalled();
   });
 
   it("rejects a public listing response if its object key is private", async () => {
@@ -221,7 +239,9 @@ describe("MediaService", () => {
     });
     const service = new MediaService(prisma, storage as any);
 
-    await expect(service.getPublicVariants("media-1")).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.getPublicVariants("media-1")).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(storage.createSignedReadUrl).not.toHaveBeenCalled();
   });
 
@@ -244,7 +264,9 @@ describe("MediaService", () => {
       });
       const service = new MediaService(prisma, storage as any);
 
-      await expect(service.getPublicVariants("media-1")).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.getPublicVariants("media-1")).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
       expect(storage.createSignedReadUrl).not.toHaveBeenCalled();
     }
   });
@@ -268,23 +290,33 @@ describe("MediaService", () => {
       propertyId: "property-1",
       purpose: "INSPECTION_EVIDENCE",
       status: "PENDING",
-      objectKey: "private/inspection-evidence/property-1/evidence-1/original.jpg",
+      objectKey:
+        "private/inspection-evidence/property-1/evidence-1/original.jpg",
       contentType: "image/jpeg",
       sizeBytes: BigInt(1200),
       isPublic: false,
     });
     prisma.inspectionEvidence = {
       findMany: vi.fn().mockResolvedValue([
-        { mediaId: "evidence-1", inspection: { propertyId: "property-1", verifierId: "verifier-1", territoryId: "territory-1" } },
+        {
+          mediaId: "evidence-1",
+          inspection: {
+            propertyId: "property-1",
+            verifierId: "verifier-1",
+            territoryId: "territory-1",
+          },
+        },
       ]),
     };
     const service = new MediaService(prisma, makeStorage() as any);
 
-    await expect(service.completeUpload("evidence-1", {
-      id: "verifier-2",
-      roles: ["VERIFIER"],
-      territoryIds: ["territory-1"],
-    })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.completeUpload("evidence-1", {
+        id: "verifier-2",
+        roles: ["VERIFIER"],
+        territoryIds: ["territory-1"],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it("audits an authorized private evidence read", async () => {
@@ -293,28 +325,47 @@ describe("MediaService", () => {
       propertyId: "property-1",
       purpose: "INSPECTION_EVIDENCE",
       status: "CLEAN",
-      objectKey: "private/inspection-evidence/property-1/evidence-1/original.jpg",
+      objectKey:
+        "private/inspection-evidence/property-1/evidence-1/original.jpg",
       contentType: "image/jpeg",
       sizeBytes: BigInt(1200),
       isPublic: false,
     });
     prisma.inspectionEvidence = {
       findMany: vi.fn().mockResolvedValue([
-        { mediaId: "evidence-1", inspection: { propertyId: "property-1", verifierId: "verifier-1", territoryId: "territory-1" } },
+        {
+          mediaId: "evidence-1",
+          inspection: {
+            propertyId: "property-1",
+            verifierId: "verifier-1",
+            territoryId: "territory-1",
+          },
+        },
       ]),
     };
     const audit = { record: vi.fn().mockResolvedValue({ id: "audit-1" }) };
-    const service = new MediaService(prisma, makeStorage() as any, undefined, audit as any);
+    const service = new MediaService(
+      prisma,
+      makeStorage() as any,
+      undefined,
+      audit as any,
+    );
 
-    await expect(service.getPrivateUrl("evidence-1", {
-      id: "verifier-1",
-      roles: ["VERIFIER"],
-      territoryIds: ["territory-1"],
-    })).resolves.toMatchObject({ mediaId: "evidence-1" });
-    expect(audit.record).toHaveBeenCalledWith("verifier-1", "INSPECTION_EVIDENCE_VIEWED", expect.objectContaining({
-      type: "Media",
-      id: "evidence-1",
-    }));
+    await expect(
+      service.getPrivateUrl("evidence-1", {
+        id: "verifier-1",
+        roles: ["VERIFIER"],
+        territoryIds: ["territory-1"],
+      }),
+    ).resolves.toMatchObject({ mediaId: "evidence-1" });
+    expect(audit.record).toHaveBeenCalledWith(
+      "verifier-1",
+      "INSPECTION_EVIDENCE_VIEWED",
+      expect.objectContaining({
+        type: "Media",
+        id: "evidence-1",
+      }),
+    );
   });
 
   it("denies a foreign verifier private evidence read", async () => {
@@ -323,23 +374,33 @@ describe("MediaService", () => {
       propertyId: "property-1",
       purpose: "INSPECTION_EVIDENCE",
       status: "CLEAN",
-      objectKey: "private/inspection-evidence/property-1/evidence-1/original.jpg",
+      objectKey:
+        "private/inspection-evidence/property-1/evidence-1/original.jpg",
       contentType: "image/jpeg",
       sizeBytes: BigInt(1200),
       isPublic: false,
     });
     prisma.inspectionEvidence = {
       findMany: vi.fn().mockResolvedValue([
-        { mediaId: "evidence-1", inspection: { propertyId: "property-1", verifierId: "verifier-1", territoryId: "territory-1" } },
+        {
+          mediaId: "evidence-1",
+          inspection: {
+            propertyId: "property-1",
+            verifierId: "verifier-1",
+            territoryId: "territory-1",
+          },
+        },
       ]),
     };
     const service = new MediaService(prisma, makeStorage() as any);
 
-    await expect(service.getPrivateUrl("evidence-1", {
-      id: "verifier-2",
-      roles: ["VERIFIER"],
-      territoryIds: ["territory-1"],
-    })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.getPrivateUrl("evidence-1", {
+        id: "verifier-2",
+        roles: ["VERIFIER"],
+        territoryIds: ["territory-1"],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it("denies verifier A completing or reading evidence linked to verifier B's inspection", async () => {
@@ -348,7 +409,8 @@ describe("MediaService", () => {
       propertyId: "property-1",
       purpose: "INSPECTION_EVIDENCE",
       status: "PENDING",
-      objectKey: "private/inspection-evidence/property-1/evidence-b/original.jpg",
+      objectKey:
+        "private/inspection-evidence/property-1/evidence-b/original.jpg",
       contentType: "image/jpeg",
       sizeBytes: BigInt(1200),
       isPublic: false,
@@ -373,10 +435,12 @@ describe("MediaService", () => {
       territoryIds: ["territory-1"],
     };
 
-    await expect(service.completeUpload("evidence-b", verifierA))
-      .rejects.toBeInstanceOf(ForbiddenException);
-    await expect(service.getPrivateUrl("evidence-b", verifierA))
-      .rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.completeUpload("evidence-b", verifierA),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.getPrivateUrl("evidence-b", verifierA),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it("requires an audit event before issuing a private evidence URL", async () => {
@@ -386,7 +450,8 @@ describe("MediaService", () => {
       propertyId: "property-1",
       purpose: "INSPECTION_EVIDENCE",
       status: "CLEAN",
-      objectKey: "private/inspection-evidence/property-1/evidence-1/original.jpg",
+      objectKey:
+        "private/inspection-evidence/property-1/evidence-1/original.jpg",
       contentType: "image/jpeg",
       sizeBytes: BigInt(1200),
       isPublic: false,
@@ -405,11 +470,13 @@ describe("MediaService", () => {
     };
     const service = new MediaService(prisma, storage as any);
 
-    await expect(service.getPrivateUrl("evidence-1", {
-      id: "verifier-1",
-      roles: ["VERIFIER"],
-      territoryIds: ["territory-1"],
-    })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.getPrivateUrl("evidence-1", {
+        id: "verifier-1",
+        roles: ["VERIFIER"],
+        territoryIds: ["territory-1"],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(storage.createSignedReadUrl).not.toHaveBeenCalled();
   });
 
@@ -420,7 +487,8 @@ describe("MediaService", () => {
       propertyId: "property-1",
       purpose: "INSPECTION_EVIDENCE",
       status: "CLEAN",
-      objectKey: "private/inspection-evidence/property-1/evidence-1/original.jpg",
+      objectKey:
+        "private/inspection-evidence/property-1/evidence-1/original.jpg",
       contentType: "image/jpeg",
       sizeBytes: BigInt(1200),
       isPublic: false,
@@ -437,14 +505,23 @@ describe("MediaService", () => {
         },
       ]),
     };
-    const audit = { record: vi.fn().mockRejectedValue(new Error("audit unavailable")) };
-    const service = new MediaService(prisma, storage as any, undefined, audit as any);
+    const audit = {
+      record: vi.fn().mockRejectedValue(new Error("audit unavailable")),
+    };
+    const service = new MediaService(
+      prisma,
+      storage as any,
+      undefined,
+      audit as any,
+    );
 
-    await expect(service.getPrivateUrl("evidence-1", {
-      id: "verifier-1",
-      roles: ["VERIFIER"],
-      territoryIds: ["territory-1"],
-    })).rejects.toThrow("audit unavailable");
+    await expect(
+      service.getPrivateUrl("evidence-1", {
+        id: "verifier-1",
+        roles: ["VERIFIER"],
+        territoryIds: ["territory-1"],
+      }),
+    ).rejects.toThrow("audit unavailable");
     expect(storage.createSignedReadUrl).not.toHaveBeenCalled();
   });
 
@@ -463,17 +540,21 @@ describe("MediaService", () => {
     prisma.$transaction = transaction;
     const service = new MediaService(prisma, makeStorage() as any);
 
-    await service.createUploadTarget({
-      id: "verifier-1",
-      roles: ["VERIFIER"],
-      territoryIds: ["territory-1"],
-    }, "INSPECTION_EVIDENCE", {
-      propertyId: "property-1",
-      inspectionId: "inspection-1",
-      contentType: "image/jpeg",
-      sizeBytes: 1200,
-      fileName: "evidence.jpg",
-    });
+    await service.createUploadTarget(
+      {
+        id: "verifier-1",
+        roles: ["VERIFIER"],
+        territoryIds: ["territory-1"],
+      },
+      "INSPECTION_EVIDENCE",
+      {
+        propertyId: "property-1",
+        inspectionId: "inspection-1",
+        contentType: "image/jpeg",
+        sizeBytes: 1200,
+        fileName: "evidence.jpg",
+      },
+    );
 
     expect(transaction).toHaveBeenCalledTimes(1);
     expect(prisma.media.create).toHaveBeenCalledTimes(1);
@@ -497,17 +578,23 @@ describe("MediaService", () => {
     prisma.$transaction = vi.fn(async (work: any) => work(prisma));
     const service = new MediaService(prisma, makeStorage() as any);
 
-    await expect(service.createUploadTarget({
-      id: "verifier-1",
-      roles: ["VERIFIER"],
-      territoryIds: ["territory-1"],
-    }, "INSPECTION_EVIDENCE", {
-      propertyId: "property-1",
-      inspectionId: "inspection-1",
-      contentType: "image/jpeg",
-      sizeBytes: 1200,
-      fileName: "evidence.jpg",
-    })).rejects.toThrow("link unavailable");
+    await expect(
+      service.createUploadTarget(
+        {
+          id: "verifier-1",
+          roles: ["VERIFIER"],
+          territoryIds: ["territory-1"],
+        },
+        "INSPECTION_EVIDENCE",
+        {
+          propertyId: "property-1",
+          inspectionId: "inspection-1",
+          contentType: "image/jpeg",
+          sizeBytes: 1200,
+          fileName: "evidence.jpg",
+        },
+      ),
+    ).rejects.toThrow("link unavailable");
     expect(prisma.media.delete).toHaveBeenCalledWith({
       where: { id: expect.any(String) },
     });
@@ -519,8 +606,9 @@ describe("MediaService", () => {
     delete prisma.property.findFirst;
     const service = new MediaService(prisma, storage as any);
 
-    await expect(service.completeUpload("media-1", owner))
-      .rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.completeUpload("media-1", owner),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(storage.scan).not.toHaveBeenCalled();
   });
 

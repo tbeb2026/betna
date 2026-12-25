@@ -19,6 +19,11 @@ export type EligibleVerifier = {
   email?: string | null;
 };
 
+export type AdminReviewQueueResult = {
+  inspections: VerificationInspection[];
+  unavailable: boolean;
+};
+
 async function verificationApi() {
   const token = (await cookies()).get("betna_session")?.value;
   if (!token) return null;
@@ -52,13 +57,23 @@ export async function getVerifierInspection(id: string) {
 
 export async function getAdminReviewQueue() {
   const api = await verificationApi();
-  if (!api) return [];
+  if (!api)
+    return {
+      inspections: [],
+      unavailable: true,
+    } satisfies AdminReviewQueueResult;
   try {
-    return await api.get<VerificationInspection[]>(
-      "/verification/inspections/review",
-    );
+    return {
+      inspections: await api.get<VerificationInspection[]>(
+        "/verification/inspections/review",
+      ),
+      unavailable: false,
+    } satisfies AdminReviewQueueResult;
   } catch {
-    return [];
+    return {
+      inspections: [],
+      unavailable: true,
+    } satisfies AdminReviewQueueResult;
   }
 }
 

@@ -3,10 +3,10 @@
 The web app intentionally has no hardcoded listings or default passwords. To create a realistic demo, run the explicit seed command against the database you intend to demo:
 
 ```bash
-DEMO_OWNER_EMAIL=owner@example.test \
-DEMO_OWNER_PASSWORD='choose-a-unique-12-character-password' \
-DEMO_ADMIN_EMAIL=admin@example.test \
-DEMO_ADMIN_PASSWORD='choose-another-12-character-password' \
+DEMO_OWNER_EMAIL=owner@betna.com \
+DEMO_OWNER_PASSWORD='123456789012' \
+DEMO_ADMIN_EMAIL=admin@betna.com  \
+DEMO_ADMIN_PASSWORD='123456789012' \
 pnpm --filter @betna/api prisma:seed:demo
 ```
 

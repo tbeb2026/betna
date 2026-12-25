@@ -8,7 +8,12 @@ export function AuthForm({ locale, labels }: { locale: string; labels: Record<st
   const t = useTranslations("auth");
   const [method, setMethod] = useState("email");
   const [attempt, setAttempt] = useState(0);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [passwordState, passwordAction, passwordPending] = useActionState(signInWithPassword, {});
+  useEffect(() => {
+    if (passwordState.message) setPassword("");
+  }, [passwordState]);
   return (
     <div className="auth-methods">
       <div className="actions" role="group" aria-label={t("method")}>
@@ -18,9 +23,9 @@ export function AuthForm({ locale, labels }: { locale: string; labels: Record<st
       {method === "email" ? <form className="auth-form" action={passwordAction}>
         <input type="hidden" name="locale" value={locale} />
         <label htmlFor="email">{labels.emailLabel}</label>
-        <input id="email" name="email" type="email" autoComplete="email" required />
+        <input id="email" name="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
         <label htmlFor="password">{labels.passwordLabel}</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" minLength={8} required />
+        <input id="password" name="password" type="password" autoComplete="current-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} />
         <button className="button primary" type="submit" disabled={passwordPending}>{passwordPending ? labels.working : labels.submit}</button>
         {passwordState.message ? <p className="form-error" role="alert">{passwordState.message}</p> : null}
       </form> : <WhatsAppForm key={attempt} locale={locale} labels={labels} changeNumber={() => setAttempt(attempt + 1)} />}
