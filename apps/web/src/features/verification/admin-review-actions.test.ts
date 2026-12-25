@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignmentPath, canAssignInspection } from "./admin-review-actions";
+import { assignmentPath, canAssignInspection, directApprovalPath } from "./admin-review-actions";
 
 describe("admin verification assignment action", () => {
   it("offers assignment only for draft inspections with eligible verifiers", () => {
@@ -11,6 +11,12 @@ describe("admin verification assignment action", () => {
   it("builds an encoded assignment BFF path", () => {
     expect(assignmentPath("inspection/with spaces")).toBe(
       "/verification/inspections/inspection%2Fwith%20spaces/assign",
+    );
+  });
+
+  it("builds an encoded direct-approval BFF path", () => {
+    expect(directApprovalPath("inspection/with spaces")).toBe(
+      "/verification/inspections/inspection%2Fwith%20spaces/direct-approve",
     );
   });
 });

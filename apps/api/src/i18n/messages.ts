@@ -67,6 +67,10 @@ export const notificationCatalogs = {
         subject: "Betna inspection needs attention",
         body: "Your Betna inspection report needs attention and may be resubmitted.",
       },
+      directApproved: {
+        subject: "Betna inspection approved by an administrator",
+        body: "Your Betna place was approved directly by a Betna administrator.",
+      },
     },
   },
   ti: {
@@ -125,6 +129,10 @@ export const notificationCatalogs = {
         subject: "ምርመራ Betna ተወሳኺ ስራሕ የድሊ",
         body: "ጸብጻብ ምርመራ Betnaኻ ተወሳኺ ስራሕ የድሊ።",
       },
+      directApproved: {
+        subject: "ምርመራ Betna ብኣስተዳዳሪ ጸዲቑ",
+        body: "ቦታኻ ብኣስተዳዳሪ Betna ብቐጥታ ጸዲቑ።",
+      },
     },
   },
 } as const;
@@ -143,7 +151,8 @@ export type NotificationTemplateKey =
   | "verification.assigned"
   | "verification.submitted"
   | "verification.approved"
-  | "verification.rejected";
+  | "verification.rejected"
+  | "verification.directApproved";
 
 type NotificationValues = Record<string, string | number | undefined>;
 

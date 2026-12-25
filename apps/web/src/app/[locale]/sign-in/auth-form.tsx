@@ -11,9 +11,6 @@ export function AuthForm({ locale, labels }: { locale: string; labels: Record<st
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordState, passwordAction, passwordPending] = useActionState(signInWithPassword, {});
-  useEffect(() => {
-    if (passwordState.message) setPassword("");
-  }, [passwordState]);
   return (
     <div className="auth-methods">
       <div className="actions" role="group" aria-label={t("method")}>

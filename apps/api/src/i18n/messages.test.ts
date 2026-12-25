@@ -25,7 +25,7 @@ describe("notification locale selection", () => {
     const keys = [
       "inquiry.created", "inquiry.ownerConfirmed", "inquiry.ownerDeclined", "inquiry.locationApproved", "inquiry.guestSuccess",
       "availability.autoDeclined", "auth.ownerEmailVerification", "auth.ownerPhoneOtp", "system.generic",
-      "verification.assigned", "verification.submitted", "verification.approved", "verification.rejected",
+      "verification.assigned", "verification.submitted", "verification.approved", "verification.rejected", "verification.directApproved",
     ] as const;
     for (const key of keys) {
       const rendered = notificationMessage("ti", key, { code: "123456", expiresAt: "10:00", reference: "BTNA-123" });

@@ -10,7 +10,7 @@ import {
   ParseUUIDPipe,
   Query,
 } from "@nestjs/common";
-import { IsArray, IsBoolean, IsIn, IsObject, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
+import { IsArray, IsBoolean, IsIn, IsObject, IsOptional, IsString, IsUUID, Length, MaxLength } from "class-validator";
 import { Type } from "class-transformer";
 import { ValidateNested } from "class-validator";
 import { AuthSessionGuard, Roles, RolesGuard } from "../auth/guards";
@@ -75,6 +75,12 @@ class ReviewInspectionDto {
   @IsString()
   @MaxLength(4000)
   notes?: string;
+}
+
+export class DirectApproveInspectionDto {
+  @IsString()
+  @Length(1, 4000)
+  reason!: string;
 }
 
 @Controller("verification")
@@ -187,5 +193,15 @@ export class InspectionsController {
       body.decision,
       body.notes,
     );
+  }
+
+  @Post("inspections/:id/direct-approve")
+  @Roles("ADMIN")
+  directApprove(
+    @Req() request: { user: { id: string; roles: string[] } },
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Body() body: DirectApproveInspectionDto,
+  ) {
+    return this.inspections.adminDirectApprove(id, request.user, body.reason);
   }
 }

@@ -423,6 +423,7 @@
       "rejected": "{name} was rejected during the safety check. Choose another image.",
       "complete": "Upload complete. Files are being checked for safety.",
       "failed": "Upload failed",
+      "networkFailed": "Betna could not reach the upload service. Try again in a moment.",
       "ready": "{count} image(s) ready.",
       "dropHelp": "JPG, PNG, or WebP up to 10 MB each · multiple images allowed",
       "previewLabel": "Selected image previews",
@@ -445,7 +446,12 @@
       "verifierLabel": "Field verifier",
       "selectVerifier": "Select a verifier",
       "noEligibleVerifiers": "No eligible verifiers are available for this territory.",
-      "assignedTo": "Assigned to {name}."
+      "assignedTo": "Assigned to {name}.",
+      "directApprove": "Approve directly (admin)",
+      "directReasonLabel": "Reason for bypassing verifier review",
+      "directReasonPlaceholder": "Explain why an admin is approving this without a verifier.",
+      "directApprovalConfirm": "Approve this draft directly? This bypasses verifier review and is permanently audited.",
+      "directApproved": "Direct approval recorded."
     },
     "commissionActions": {
       "failed": "Commission action failed",

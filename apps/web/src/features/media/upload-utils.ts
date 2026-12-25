@@ -26,3 +26,14 @@ export async function readUploadError(
   }
   return fallback;
 }
+
+export function uploadErrorMessage(
+  error: unknown,
+  fallback: string,
+  networkFallback: string,
+) {
+  const message = error instanceof Error ? error.message : "";
+  return /failed to fetch|network|load failed|fetch failed/i.test(message)
+    ? networkFallback
+    : message || fallback;
+}

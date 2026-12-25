@@ -189,6 +189,112 @@ const completeChecklist = {
 };
 
 describe("InspectionsService", () => {
+  it("directly approves a draft only with an admin reason and records the exception", async () => {
+    const { prisma, rows } = makePrisma();
+    Object.assign(rows.get("inspection-1"), {
+      property: { category: "residential", status: "PENDING_REVIEW", ownerId: "owner-1" },
+    });
+    const audit = { record: vi.fn().mockResolvedValue({ id: "audit-1" }) };
+    const service = new InspectionsService(
+      prisma,
+      new AssignmentsService(prisma),
+      new ChecklistService(prisma),
+      audit as any,
+    );
+
+    const approved = await service.adminDirectApprove(
+      "inspection-1",
+      { id: "admin-1", roles: ["ADMIN"] },
+      "Owner documents were verified by the administrator.",
+    );
+
+    expect(approved.status).toBe("APPROVED");
+    expect(prisma.property.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "VERIFIED" }),
+      }),
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: "INSPECTION_DIRECT_APPROVED",
+        entity: expect.objectContaining({
+          metadata: expect.objectContaining({
+            reason: "Owner documents were verified by the administrator.",
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("rejects direct approval for non-admins and terminal properties", async () => {
+    const { prisma, rows } = makePrisma();
+    const service = makeService(prisma);
+
+    await expect(
+      service.adminDirectApprove(
+        "inspection-1",
+        { id: "owner-1", roles: ["OWNER"] },
+        "Override reason",
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    Object.assign(rows.get("inspection-1"), {
+      property: { category: "residential", status: "FRAUD_REVIEW" },
+    });
+    await expect(
+      service.adminDirectApprove(
+        "inspection-1",
+        { id: "admin-1", roles: ["ADMIN"] },
+        "Override reason",
+      ),
+    ).rejects.toThrow(/pending review|pending inspection|direct approval/i);
+  });
+
+  it("rolls back direct approval when the audit write fails", async () => {
+    const { prisma, rows } = makePrisma();
+    const row = rows.get("inspection-1")!;
+    Object.assign(row, {
+      property: { category: "residential", status: "PENDING_REVIEW", ownerId: "owner-1" },
+    });
+    const txRow = structuredClone(row);
+    prisma.$transaction = vi.fn(async (work: any) => {
+      const tx: any = {
+        ...prisma,
+        inspection: {
+          ...prisma.inspection,
+          findUnique: vi.fn(async () => txRow),
+          updateMany: vi.fn(async ({ data }: any) => {
+            Object.assign(txRow, data);
+            return { count: 1 };
+          }),
+        },
+        property: {
+          ...prisma.property,
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
+        auditEvent: { create: vi.fn().mockRejectedValue(new Error("audit unavailable")) },
+      };
+      return work(tx);
+    });
+    const audit = new AuditService(prisma);
+    const service = new InspectionsService(
+      prisma,
+      new AssignmentsService(prisma),
+      new ChecklistService(prisma),
+      audit,
+    );
+
+    await expect(
+      service.adminDirectApprove(
+        "inspection-1",
+        { id: "admin-1", roles: ["ADMIN"] },
+        "Documented exception",
+      ),
+    ).rejects.toThrow("audit unavailable");
+    expect(row.status).toBe("DRAFT");
+  });
+
   it("uses the published persisted checklist definition for a submission", async () => {
     const { prisma } = makePrisma();
     prisma.checklistDefinition = {

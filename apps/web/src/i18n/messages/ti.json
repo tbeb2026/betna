@@ -423,6 +423,7 @@
       "rejected": "{name} ኣብ ምርመራ ድሕነት ተነጺጉ። ካልእ ስእሊ ምረጽ።",
       "complete": "ምልኣኽ ተዛዚሙ። ፋይላት ንድሕነት ይምርመሩ ኣለዉ።",
       "failed": "ምልኣኽ ኣይተዓወተን",
+      "networkFailed": "Betna ናብ ኣገልግሎት ምልኣኽ ክትበጽሕ ኣይከኣለትን። በጃኻ ድሕሪ ቁሩብ እዋን ደጊምካ ፈትን።",
       "ready": "{count} ስእሊ ድሉው እዩ።",
       "dropHelp": "JPG፣ PNG፣ ወይ WebP ክሳብ 10 MB · ብዙሓት ስእልታት ይፍቀድ",
       "previewLabel": "ዝተመርጹ ስእልታት",
@@ -445,7 +446,12 @@
       "verifierLabel": "ናይ መስክ ኣረጋጋጺ",
       "selectVerifier": "ኣረጋጋጺ ምረጽ",
       "noEligibleVerifiers": "ኣብዚ ክልል ዝሰማማዑ ኣረጋገጽቲ የለዉን።",
-      "assignedTo": "ናብ {name} ተመዲቡ።"
+      "assignedTo": "ናብ {name} ተመዲቡ።",
+      "directApprove": "ብቐጥታ ኣጽድቕ (ኣስተዳዳሪ)",
+      "directReasonLabel": "ምኽንያት ምሕላፍ ምርመራ ኣረጋጋጺ",
+      "directReasonPlaceholder": "ኣስተዳዳሪ ብዘይ ኣረጋጋጺ ስለምንታይ ከም ዘጽድቕ ግለጽ።",
+      "directApprovalConfirm": "ነዚ ረቂቕ ብቐጥታ ከተጽድቖ ዲኻ? ምርመራ ኣረጋጋጺ ይሓልፍ እሞ ኣብ ኦዲት ይመዝገብ።",
+      "directApproved": "ብቐጥታ ምጽዳቕ ተመዝጊቡ።"
     },
     "commissionActions": {
       "failed": "ስራሕ ኮሚሽን ኣይተዓወተን",

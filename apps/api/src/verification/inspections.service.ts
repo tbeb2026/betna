@@ -505,6 +505,106 @@ export class InspectionsService {
     return reviewed;
   }
 
+  async adminDirectApprove(inspectionId: string, actor: Actor, reason: string) {
+    if (!this.roles(actor).includes("ADMIN")) {
+      throw new ForbiddenException("Admin access is required");
+    }
+    const normalizedReason = reason?.trim();
+    if (!normalizedReason) {
+      throw new BadRequestException("A reason is required for direct approval");
+    }
+
+    const approved = await this.withTransaction(async (tx: any) => {
+      const hint = await this.findInspection(inspectionId, tx);
+      await this.lockInspection(tx, inspectionId);
+      await this.lockProperty(tx, hint.propertyId);
+      const inspection = await this.findInspection(inspectionId, tx);
+      if (inspection.status !== "DRAFT") {
+        throw new ConflictException(
+          "Only draft inspections can be directly approved",
+        );
+      }
+      const propertyStatus = inspection.property?.status;
+      if (!["PENDING_REVIEW", "PENDING_INSPECTION"].includes(propertyStatus)) {
+        throw new ConflictException(
+          "Direct approval is only available while the property is pending review or inspection",
+        );
+      }
+      const inspectedAt = inspection.inspectedAt ?? new Date();
+      const inspectionData = {
+        status: "APPROVED" as const,
+        notes: normalizedReason,
+      };
+      const transition = typeof tx.inspection.updateMany === "function"
+        ? await tx.inspection.updateMany({
+            where: { id: inspectionId, status: "DRAFT" },
+            data: inspectionData,
+          })
+        : null;
+      if (transition && transition.count !== 1) {
+        throw new ConflictException("Inspection has already been reviewed");
+      }
+      if (!transition) {
+        await tx.inspection.update({ where: { id: inspectionId }, data: inspectionData });
+      }
+
+      const propertyTransition = typeof tx.property.updateMany === "function"
+        ? await tx.property.updateMany({
+            where: {
+              id: inspection.propertyId,
+              status: { in: ["PENDING_REVIEW", "PENDING_INSPECTION"] },
+            },
+            data: {
+              status: "VERIFIED",
+              lastInspectedAt: inspectedAt,
+              verificationValidUntil: new Date(
+                inspectedAt.getTime() + 365 * 24 * 60 * 60 * 1000,
+              ),
+            },
+          })
+        : null;
+      if (propertyTransition && propertyTransition.count !== 1) {
+        throw new ConflictException("Property is no longer awaiting verification");
+      }
+      if (!propertyTransition && tx.property.update) {
+        await tx.property.update({
+          where: { id: inspection.propertyId },
+          data: {
+            status: "VERIFIED",
+            lastInspectedAt: inspectedAt,
+            verificationValidUntil: new Date(
+              inspectedAt.getTime() + 365 * 24 * 60 * 60 * 1000,
+            ),
+          },
+        });
+      }
+      await this.recordAudit(tx, actor, "INSPECTION_DIRECT_APPROVED", inspectionId, {
+        propertyId: inspection.propertyId,
+        reason: normalizedReason,
+        bypassedVerifier: true,
+      });
+      return this.findInspection(inspectionId, tx);
+    });
+
+    if (this.notifications) {
+      const recipients = await this.notificationRecipients({ ownerId: approved.property?.ownerId });
+      await this.notifications.enqueue({
+        type: "INSPECTION_DIRECT_APPROVED",
+        messageKey: "verification.directApproved",
+        idempotencyKey: `inspection-direct-approval:${inspectionId}:${approved.updatedAt?.toISOString() ?? "latest"}`,
+        recipients,
+        payload: {
+          inspectionId,
+          propertyId: approved.propertyId,
+          status: approved.status,
+          propertyStatus: approved.property?.status,
+        },
+        channels: ["IN_APP", "EMAIL", "WHATSAPP"],
+      });
+    }
+    return approved;
+  }
+
   private async findInspection(id: string, db: any = this.prisma) {
     const inspection = await db.inspection.findUnique({
       where: { id },

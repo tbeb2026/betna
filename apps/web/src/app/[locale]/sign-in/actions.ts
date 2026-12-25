@@ -35,7 +35,12 @@ function message(locale: string, key: string, values: Record<string, string> = {
 
 function localizedError(error: unknown, locale: string, fallback: string) {
   const raw = error instanceof Error ? error.message : "";
-  if (/invalid email or password|authentication failed/i.test(raw)) return message(locale, "invalidCredentials");
+  const status = typeof error === "object" && error && "status" in error
+    ? Number((error as { status?: unknown }).status)
+    : undefined;
+  if (status === 401 || /invalid email or password|authentication failed|unauthorized/i.test(raw)) {
+    return message(locale, "invalidCredentials");
+  }
   if (/too many email verification requests/i.test(raw)) return message(locale, "tooManyEmailRequests");
   if (/email verification could not be delivered/i.test(raw)) return message(locale, "emailDeliveryFailed");
   if (/email verification is required/i.test(raw)) return message(locale, "emailVerificationRequired");
