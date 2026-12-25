@@ -5,6 +5,7 @@ import { Link } from "../../../../../i18n/navigation";
 import { PropertyRentalPanel } from "../../../../../features/search/property-rental-panel";
 import { jsonLd, siteUrl } from "../../../../../features/search/seo";
 import { ContactButtons } from "../../../../../features/inquiries/contact-buttons";
+import { PropertyGallery } from "../../../../../features/search/property-gallery";
 import { getTranslations } from "next-intl/server";
 
 function canonical(locale: string, slug: string) {
@@ -89,19 +90,16 @@ export default async function PropertyPage({
         {t("approximateLocation", { label: property.location.label })}
       </div>
       <p className="property-description">{property.description}</p>
-      <div className="property-grid">
-        {property.media
+      <PropertyGallery
+        title={property.title}
+        images={property.media
           .filter((media) => media.url)
-          .map((media) => (
-            <img
-              className="property-detail-media"
-              key={media.id}
-              src={media.url}
-              alt={property.title}
-              loading="lazy"
-            />
-          ))}
-      </div>
+          .map((media) => ({
+            id: media.id,
+            url: media.url as string,
+            alt: property.title,
+          }))}
+      />
       <section aria-labelledby="property-verification">
         <h2 id="property-verification">{t("verification")}</h2>
         <p>

@@ -63,6 +63,11 @@ const server = http.createServer(async (request, response) => {
     json(response, body.currentPassword === "Temporary-test-password-42" && body.newPassword.length >= 12 ? 200 : 400, { success: true });
     return;
   }
+  if (request.method === "POST" && url.pathname === "/auth/password/sign-in") {
+    await readBody(request);
+    json(response, 401, { message: "Invalid email or password" });
+    return;
+  }
   if (request.method === "POST" && url.pathname === "/auth/staff/accept-invitation") {
     const body = await readBody(request);
     json(response, body.token === "a".repeat(43) && body.password.length >= 12 && !body.role ? 200 : 400, { success: true });

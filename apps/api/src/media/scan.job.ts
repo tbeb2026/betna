@@ -39,11 +39,22 @@ export class MediaScanJob {
     if (result.clean && media.purpose === "LISTING") {
       const generateVariants = (this.storage as any).generateVariants;
       if (typeof generateVariants === "function") {
-        await generateVariants.call(
-          this.storage,
-          media.objectKey,
-          media.contentType,
-        );
+        try {
+          await generateVariants.call(
+            this.storage,
+            media.objectKey,
+            media.contentType,
+          );
+        } catch (error) {
+          // The original has already passed byte/type/malware checks and is a
+          // valid public fallback. A derivative failure must not turn a
+          // successful upload into an opaque HTTP 500; the original URL is
+          // still signed and the derivatives can be regenerated later.
+          console.error("media_variant_generation_failed", {
+            mediaId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
       }
     }
 

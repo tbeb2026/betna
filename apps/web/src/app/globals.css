@@ -316,6 +316,424 @@ textarea:focus-visible {
   outline-offset: 3px;
 }
 
+/* Shared form controls -------------------------------------------------- */
+select {
+  appearance: none;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--brand) 50%),
+    linear-gradient(135deg, var(--brand) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.05rem) 50%,
+    calc(100% - 0.72rem) 50%;
+  background-repeat: no-repeat;
+  background-size:
+    0.34rem 0.34rem,
+    0.34rem 0.34rem;
+  border: 1px solid #cbd7d1;
+  border-radius: 0.7rem;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 2.9rem;
+  padding: 0.68rem 2.25rem 0.68rem 0.85rem;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+select:hover {
+  background-color: #f4faf7;
+  border-color: #8ab7a6;
+}
+
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.button.small {
+  font-size: 0.82rem;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.button.ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--brand);
+}
+
+.location-picker {
+  background: #f6faf8;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.25rem 0 0.75rem;
+  overflow: hidden;
+  padding: 0.75rem;
+}
+
+.location-picker-heading,
+.location-picker-actions,
+.media-uploader-heading,
+.media-uploader-actions {
+  align-items: center;
+  display: flex;
+  gap: 0.6rem;
+  justify-content: space-between;
+}
+
+.location-picker-label {
+  font-weight: 700;
+  margin: 0;
+}
+
+.location-picker-heading .form-help {
+  margin: 0.2rem 0 0;
+}
+
+.map-zoom-button {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  color: var(--brand);
+  display: inline-flex;
+  font-size: 1.1rem;
+  height: 2.25rem;
+  justify-content: center;
+  width: 2.25rem;
+}
+
+.location-map {
+  background: #d9e9e1;
+  border: 1px solid #b8cdc2;
+  border-radius: 0.7rem;
+  cursor: crosshair;
+  height: min(320px, 56vw);
+  min-height: 220px;
+  overflow: hidden;
+  position: relative;
+  user-select: none;
+}
+
+.location-map-tile {
+  height: 256px;
+  max-width: none;
+  pointer-events: none;
+  position: absolute;
+  width: 256px;
+}
+
+.location-map-pin {
+  background: var(--brand);
+  border: 3px solid white;
+  border-radius: 50% 50% 50% 0;
+  box-shadow: 0 0.25rem 0.7rem rgb(21 88 66 / 35%);
+  height: 1.35rem;
+  position: absolute;
+  transform: translate(-50%, -100%) rotate(-45deg);
+  width: 1.35rem;
+  z-index: 2;
+}
+
+.location-map-pin::after {
+  background: white;
+  border-radius: 50%;
+  content: "";
+  height: 0.35rem;
+  left: 0.32rem;
+  position: absolute;
+  top: 0.32rem;
+  width: 0.35rem;
+}
+
+.location-map-pin.private {
+  background: #9a321f;
+}
+
+.location-map-hint {
+  background: rgb(255 255 255 / 88%);
+  border-radius: 999px;
+  bottom: 0.55rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  left: 50%;
+  padding: 0.25rem 0.55rem;
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 3;
+}
+
+.location-map-attribution {
+  color: var(--muted);
+  font-size: 0.7rem;
+  margin: 0;
+  text-align: right;
+}
+
+.media-uploader {
+  margin-top: 1.25rem;
+}
+
+.media-uploader-heading h3 {
+  margin: 0;
+}
+
+.media-count {
+  background: #e8f6ef;
+  border-radius: 999px;
+  color: var(--brand);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.3rem 0.55rem;
+}
+
+.media-dropzone {
+  align-items: center;
+  background: #fbfdfc;
+  border: 1.5px dashed #92b8a8;
+  border-radius: 0.85rem;
+  cursor: pointer;
+  display: grid;
+  gap: 0.15rem;
+  justify-items: center;
+  padding: 1.4rem 1rem;
+  text-align: center;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.media-dropzone:hover,
+.media-dropzone:focus-within {
+  background: #edf8f2;
+  border-color: var(--brand);
+}
+
+.media-dropzone input {
+  height: 1px;
+  opacity: 0;
+  position: absolute;
+  width: 1px;
+}
+
+.media-dropzone-icon {
+  align-items: center;
+  background: #dff2e8;
+  border-radius: 50%;
+  color: var(--brand);
+  display: inline-flex;
+  font-size: 1.6rem;
+  height: 2.7rem;
+  justify-content: center;
+  margin-bottom: 0.25rem;
+  width: 2.7rem;
+}
+
+.media-dropzone-title {
+  color: var(--brand);
+  font-weight: 800;
+}
+
+.media-preview-grid {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+}
+
+.media-preview {
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  margin: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.media-preview img {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.media-preview figcaption {
+  background: rgb(23 43 38 / 82%);
+  bottom: 0;
+  color: white;
+  font-size: 0.66rem;
+  left: 0;
+  overflow: hidden;
+  padding: 0.3rem;
+  position: absolute;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.media-preview button {
+  align-items: center;
+  background: white;
+  border: 0;
+  border-radius: 50%;
+  color: #9a321f;
+  display: inline-flex;
+  font-size: 1rem;
+  height: 1.5rem;
+  justify-content: center;
+  position: absolute;
+  right: 0.3rem;
+  top: 0.3rem;
+  width: 1.5rem;
+}
+
+.property-gallery {
+  margin: 2rem 0;
+}
+
+.property-gallery-main {
+  background: #dcebe4;
+  border: 0;
+  border-radius: 1rem;
+  display: block;
+  height: min(38rem, 62vw);
+  min-height: 17rem;
+  overflow: hidden;
+  padding: 0;
+  position: relative;
+  width: 100%;
+}
+
+.property-gallery-main img {
+  animation: gallery-fade 240ms ease;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.property-gallery-count,
+.property-gallery-expand {
+  background: rgb(23 43 38 / 78%);
+  border-radius: 999px;
+  bottom: 1rem;
+  color: white;
+  font-size: 0.8rem;
+  padding: 0.35rem 0.6rem;
+  position: absolute;
+}
+
+.property-gallery-count {
+  left: 1rem;
+}
+.property-gallery-expand {
+  right: 1rem;
+}
+
+.property-gallery-thumbs {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+.property-gallery-thumbs button {
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 0.55rem;
+  flex: 0 0 5.2rem;
+  height: 4rem;
+  overflow: hidden;
+  padding: 0;
+}
+
+.property-gallery-thumbs button.active {
+  border-color: var(--brand);
+}
+.property-gallery-thumbs img {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.property-gallery-empty {
+  align-items: center;
+  background: linear-gradient(135deg, #dcebe4, #b8d4c7);
+  border-radius: 1rem;
+  color: var(--brand);
+  display: grid;
+  justify-items: center;
+  min-height: 17rem;
+  padding: 2rem;
+}
+
+.property-gallery-empty span {
+  font-size: 3rem;
+}
+
+.property-lightbox {
+  align-items: center;
+  background: rgb(7 21 17 / 92%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 2rem 4rem;
+  position: fixed;
+  z-index: 20;
+}
+
+.property-lightbox img {
+  max-height: 90vh;
+  max-width: 90vw;
+  object-fit: contain;
+}
+.property-lightbox-close,
+.property-lightbox-nav {
+  background: rgb(255 255 255 / 14%);
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  color: white;
+  font-size: 2rem;
+  height: 2.8rem;
+  position: absolute;
+  width: 2.8rem;
+}
+.property-lightbox-close {
+  right: 1.1rem;
+  top: 1.1rem;
+}
+.property-lightbox-nav {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.property-lightbox-nav.previous {
+  left: 1.1rem;
+}
+.property-lightbox-nav.next {
+  right: 1.1rem;
+}
+
+@keyframes gallery-fade {
+  from {
+    opacity: 0.4;
+    transform: scale(1.01);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .property-gallery-main img {
+    animation: none;
+  }
+}
+
 .search-page,
 .property-detail {
   margin: 0 auto;
@@ -357,7 +775,17 @@ textarea:focus-visible {
 
 .search-filters input,
 .search-filters select {
-  background: var(--surface);
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--brand) 50%),
+    linear-gradient(135deg, var(--brand) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.05rem) 50%,
+    calc(100% - 0.72rem) 50%;
+  background-repeat: no-repeat;
+  background-size:
+    0.34rem 0.34rem,
+    0.34rem 0.34rem;
   border: 1px solid #cbd7d1;
   border-radius: 0.65rem;
   color: var(--ink);
@@ -369,6 +797,10 @@ textarea:focus-visible {
 
 .search-filters input::placeholder {
   color: #81908a;
+}
+
+.search-filters input {
+  background-image: none;
 }
 
 .search-filters .button {
@@ -481,6 +913,18 @@ textarea:focus-visible {
   width: 100%;
 }
 
+.property-card-media-count {
+  background: rgb(23 43 38 / 78%);
+  border-radius: 999px;
+  bottom: 0.7rem;
+  color: white;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.3rem 0.55rem;
+  position: absolute;
+  right: 0.7rem;
+}
+
 .property-card > :not(.property-card-media) {
   margin-left: 1.25rem;
   margin-right: 1.25rem;
@@ -548,6 +992,55 @@ textarea:focus-visible {
 .property-card .actions {
   margin-bottom: 1.25rem;
   margin-top: 0.25rem;
+}
+
+.owner-property-grid,
+.admin-queue-grid {
+  margin-top: 1.5rem;
+}
+
+.owner-property-card-media {
+  min-height: 9rem;
+}
+
+.owner-property-card-media span {
+  color: var(--brand);
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+}
+
+.property-card > .property-card-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0.25rem 1.25rem 1.25rem;
+}
+
+.property-card-actions .form-help {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.owner-property-card .property-card-actions {
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.owner-property-card .property-card-actions .button {
+  text-align: center;
+}
+
+.admin-overview-card {
+  max-width: 64rem;
+}
+
+.admin-queue-card {
+  min-height: 100%;
+}
+
+.admin-overview-actions {
+  margin-top: 1.5rem;
 }
 
 .empty-state {
