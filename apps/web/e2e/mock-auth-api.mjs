@@ -35,7 +35,7 @@ const ownerDraft = {
   longTermPrice: 120000,
 };
 
-const adminReviewDraft = {
+let adminReviewDraft = {
   id: "inspection-admin-e2e",
   propertyId: "property-1",
   status: "DRAFT",
@@ -181,7 +181,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
   if (request.method === "GET" && url.pathname === "/verification/inspections/review") {
-    json(response, 200, [adminReviewDraft]);
+    json(response, 200, adminReviewDraft ? [adminReviewDraft] : []);
     return;
   }
   if (request.method === "GET" && url.pathname === "/verification/verifiers") {
@@ -194,8 +194,14 @@ const server = http.createServer(async (request, response) => {
       json(response, 400, { message: "Reason is required" });
       return;
     }
-    adminReviewDraft.status = "READY_FOR_REVIEW";
-    json(response, 200, { status: "APPROVED" });
+    adminReviewDraft = null;
+    json(response, 200, {
+      inspectionId: "inspection-1",
+      propertyId: "property-1",
+      inspectionStatus: "APPROVED",
+      propertyStatus: "VERIFIED",
+      notificationStatus: "QUEUED",
+    });
     return;
   }
   if (request.method === "GET" && url.pathname === "/owner/properties/taxonomy") {

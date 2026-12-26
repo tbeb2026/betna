@@ -36,19 +36,31 @@ export function directApprovalPath(inspectionId: string) {
   return `/verification/inspections/${encodeURIComponent(inspectionId)}/direct-approve`;
 }
 
+export function isDirectApprovalResult(value: unknown): value is {
+  inspectionStatus: "APPROVED";
+  propertyStatus: "VERIFIED";
+} {
+  if (!value || typeof value !== "object") return false;
+  const result = value as Record<string, unknown>;
+  return result.inspectionStatus === "APPROVED" && result.propertyStatus === "VERIFIED";
+}
+
 export function AdminReviewActions({
   inspectionId,
   status = "READY_FOR_REVIEW",
   verifierId,
   eligibleVerifiers = [],
+  onSuccess,
 }: {
   inspectionId: string;
   status?: string;
   verifierId?: string | null;
   eligibleVerifiers?: EligibleVerifier[];
+  onSuccess?: (message: string) => void;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
+  const [messageKind, setMessageKind] = useState<"success" | "error" | "info">("info");
   const [selectedVerifierId, setSelectedVerifierId] = useState(verifierId ?? "");
   const [assignedVerifierId, setAssignedVerifierId] = useState(verifierId ?? "");
   const [busy, setBusy] = useState(false);
@@ -57,10 +69,28 @@ export function AdminReviewActions({
   const directApprovalTriggerRef = useRef<HTMLButtonElement>(null);
   const t = useTranslations("portal.reviewActions");
 
+  function showMessage(nextMessage: string, kind: "success" | "error" | "info") {
+    setMessage(nextMessage);
+    setMessageKind(kind);
+  }
+
+  function renderMessage() {
+    if (!message) return null;
+    return (
+      <span
+        className={messageKind === "error" ? "form-error" : messageKind === "success" ? "form-success" : "form-help"}
+        role={messageKind === "error" ? "alert" : "status"}
+        aria-live="polite"
+      >
+        {message}
+      </span>
+    );
+  }
+
   async function assign() {
     if (!selectedVerifierId) return;
     setBusy(true);
-    setMessage(t("saving"));
+    showMessage(t("saving"), "info");
     try {
       const response = await fetch(`/api/bff${assignmentPath(inspectionId)}`, {
         method: "POST",
@@ -74,10 +104,10 @@ export function AdminReviewActions({
         throw new Error(await readActionError(response, response.status === 401 || response.status === 403 ? t("unauthorized") : t("failed")));
       }
       setAssignedVerifierId(selectedVerifierId);
-      setMessage(t("assigned"));
+      showMessage(t("assigned"), "success");
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t("failed"));
+      showMessage(error instanceof Error ? error.message : t("failed"), "error");
     } finally {
       setBusy(false);
     }
@@ -86,7 +116,7 @@ export function AdminReviewActions({
   async function review(decision: "APPROVED" | "REJECTED") {
     if (status !== "READY_FOR_REVIEW") return;
     setBusy(true);
-    setMessage(t("saving"));
+    showMessage(t("saving"), "info");
     try {
       const response = await fetch(
         `/api/bff/verification/inspections/${encodeURIComponent(inspectionId)}/review`,
@@ -102,10 +132,10 @@ export function AdminReviewActions({
       if (!response.ok) {
         throw new Error(await readActionError(response, response.status === 401 || response.status === 403 ? t("unauthorized") : t("failed")));
       }
-      setMessage(decision === "APPROVED" ? t("approved") : t("rejected"));
+      showMessage(decision === "APPROVED" ? t("approved") : t("rejected"), "success");
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t("failed"));
+      showMessage(error instanceof Error ? error.message : t("failed"), "error");
     } finally {
       setBusy(false);
     }
@@ -116,7 +146,7 @@ export function AdminReviewActions({
     if (!canSubmitDirectApproval(reason, busy, status)) return;
     setDirectApprovalOpen(false);
     setBusy(true);
-    setMessage(t("saving"));
+    showMessage(t("saving"), "info");
     try {
       const response = await fetch(`/api/bff${directApprovalPath(inspectionId)}`, {
         method: "POST",
@@ -127,12 +157,18 @@ export function AdminReviewActions({
         body: JSON.stringify({ reason }),
       });
       if (!response.ok) {
-        throw new Error(await readActionError(response, response.status === 401 || response.status === 403 ? t("unauthorized") : t("failed")));
+        throw new Error(await readActionError(response, response.status === 401 || response.status === 403 ? t("unauthorized") : t("directApprovalFailed")));
       }
-      setMessage(t("directApproved"));
+      const result = await response.json().catch(() => null);
+      if (!isDirectApprovalResult(result)) {
+        throw new Error(t("approvalUnconfirmed"));
+      }
+      const confirmation = t("directApproved");
+      if (onSuccess) onSuccess(confirmation);
+      else showMessage(confirmation, "success");
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t("failed"));
+      showMessage(error instanceof Error ? error.message : t("directApprovalFailed"), "error");
     } finally {
       setBusy(false);
     }
@@ -178,7 +214,7 @@ export function AdminReviewActions({
             {t("directApprove")}
           </button>
         </div>
-        <span className="form-help" role="status" aria-live="polite">{message}</span>
+        {renderMessage()}
         <ConfirmDialog
           open={directApprovalOpen}
           title={t("directApprovalTitle")}
@@ -220,7 +256,7 @@ export function AdminReviewActions({
       <button className="button secondary" type="button" disabled={busy} onClick={() => void review("REJECTED")}>
         {t("reject")}
       </button>
-      <span className="form-help" role="status" aria-live="polite">{message}</span>
+      {renderMessage()}
     </div>
   );
 }

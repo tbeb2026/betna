@@ -208,7 +208,13 @@ describe("InspectionsService", () => {
       "Owner documents were verified by the administrator.",
     );
 
-    expect(approved.status).toBe("APPROVED");
+    expect(approved).toMatchObject({
+      inspectionId: "inspection-1",
+      propertyId: "property-1",
+      inspectionStatus: "APPROVED",
+      propertyStatus: "VERIFIED",
+      notificationStatus: "SKIPPED",
+    });
     expect(prisma.property.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: "VERIFIED" }),
@@ -250,7 +256,36 @@ describe("InspectionsService", () => {
       "Manual identity check completed.",
     );
 
-    expect(approved.status).toBe("APPROVED");
+    expect(approved).toMatchObject({
+      inspectionStatus: "APPROVED",
+      propertyStatus: "VERIFIED",
+      notificationStatus: "DEFERRED",
+    });
+    expect(notifications.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports queued notification delivery after a committed direct approval", async () => {
+    const { prisma, rows } = makePrisma();
+    Object.assign(rows.get("inspection-1"), {
+      property: { category: "residential", status: "PENDING_REVIEW", ownerId: "owner-1" },
+    });
+    const audit = { record: vi.fn().mockResolvedValue({ id: "audit-1" }) };
+    const notifications = { enqueue: vi.fn().mockResolvedValue({ id: "notification-1" }) };
+    const service = new InspectionsService(
+      prisma,
+      new AssignmentsService(prisma),
+      new ChecklistService(prisma),
+      audit as any,
+      notifications as any,
+    );
+
+    const approved = await service.adminDirectApprove(
+      "inspection-1",
+      { id: "admin-1", roles: ["ADMIN"] },
+      "Manual identity check completed.",
+    );
+
+    expect(approved.notificationStatus).toBe("QUEUED");
     expect(notifications.enqueue).toHaveBeenCalledTimes(1);
   });
 
@@ -275,7 +310,7 @@ describe("InspectionsService", () => {
         { id: "admin-1", roles: ["ADMIN"] },
         "Override reason",
       ),
-    ).rejects.toThrow(/pending review|pending inspection|direct approval/i);
+    ).rejects.toThrow("This listing is no longer awaiting verification. Refresh the queue and try again.");
   });
 
   it("rolls back direct approval when the audit write fails", async () => {

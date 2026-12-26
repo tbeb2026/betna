@@ -16,6 +16,27 @@ describe("readActionError", () => {
     );
   });
 
+  it("reads the actionable message from a framework-shaped error response", async () => {
+    const response = new Response(
+      JSON.stringify({
+        statusCode: 409,
+        message: {
+          statusCode: 409,
+          message: "This listing is no longer awaiting verification.",
+          error: "Conflict",
+        },
+      }),
+      {
+        status: 409,
+        headers: { "content-type": "application/json" },
+      },
+    );
+
+    await expect(readActionError(response, "Action failed")).resolves.toBe(
+      "This listing is no longer awaiting verification.",
+    );
+  });
+
   it("joins validation messages and hides internal errors", async () => {
     const response = new Response(
       JSON.stringify({ message: ["Email is invalid", "Role is required"] }),
@@ -29,14 +50,14 @@ describe("readActionError", () => {
     );
 
     const internal = new Response(
-      JSON.stringify({ message: "Internal server error" }),
+      JSON.stringify({ message: "Internal server error", requestId: "req-approval-123" }),
       {
         status: 500,
         headers: { "content-type": "application/json" },
       },
     );
     await expect(readActionError(internal, "Action failed")).resolves.toBe(
-      "Action failed",
+      "Action failed (Reference: req-approval-123)",
     );
   });
 

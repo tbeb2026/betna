@@ -7,12 +7,11 @@ export async function readActionError(
   if (contentType.includes("application/json")) {
     try {
       const body = (await response.json()) as {
-        message?: string | string[];
-        error?: string;
+        message?: unknown;
+        error?: unknown;
+        requestId?: unknown;
       };
-      const message = Array.isArray(body.message)
-        ? body.message.join(" ")
-        : (body.message ?? body.error);
+      const message = readMessage(body.message) ?? readMessage(body.error);
       if (typeof message === "string" && message.trim()) {
         const normalized = message.trim();
         if (
@@ -23,9 +22,24 @@ export async function readActionError(
         )
           return normalized;
       }
+      const requestId = typeof body.requestId === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(body.requestId)
+        ? body.requestId
+        : undefined;
+      return requestId ? `${fallback} (Reference: ${requestId})` : fallback;
     } catch {
       // The translated fallback is safer when an upstream response is malformed.
     }
   }
   return fallback;
+}
+
+function readMessage(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) {
+    return value.join(" ");
+  }
+  if (value && typeof value === "object") {
+    return readMessage((value as { message?: unknown }).message);
+  }
+  return undefined;
 }

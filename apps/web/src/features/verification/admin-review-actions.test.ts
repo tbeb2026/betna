@@ -4,6 +4,7 @@ import {
   canAssignInspection,
   canSubmitDirectApproval,
   directApprovalPath,
+  isDirectApprovalResult,
 } from "./admin-review-actions";
 
 describe("admin verification assignment action", () => {
@@ -30,5 +31,17 @@ describe("admin verification assignment action", () => {
     expect(canSubmitDirectApproval("   ", false, "DRAFT")).toBe(false);
     expect(canSubmitDirectApproval("Manual identity check completed", true, "DRAFT")).toBe(false);
     expect(canSubmitDirectApproval("Manual identity check completed", false, "READY_FOR_REVIEW")).toBe(false);
+  });
+
+  it("only accepts a server response that confirms both approval states", () => {
+    expect(isDirectApprovalResult({
+      inspectionStatus: "APPROVED",
+      propertyStatus: "VERIFIED",
+    })).toBe(true);
+    expect(isDirectApprovalResult({ inspectionStatus: "APPROVED" })).toBe(false);
+    expect(isDirectApprovalResult({
+      inspectionStatus: "APPROVED",
+      propertyStatus: "PENDING_REVIEW",
+    })).toBe(false);
   });
 });
