@@ -9,6 +9,7 @@ export async function readActionError(
       const body = (await response.json()) as {
         message?: string | string[];
         error?: string;
+        requestId?: string;
       };
       const message = Array.isArray(body.message)
         ? body.message.join(" ")
@@ -23,6 +24,10 @@ export async function readActionError(
         )
           return normalized;
       }
+      const requestId = typeof body.requestId === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(body.requestId)
+        ? body.requestId
+        : undefined;
+      return requestId ? `${fallback} (Reference: ${requestId})` : fallback;
     } catch {
       // The translated fallback is safer when an upstream response is malformed.
     }

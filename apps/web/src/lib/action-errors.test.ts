@@ -29,14 +29,14 @@ describe("readActionError", () => {
     );
 
     const internal = new Response(
-      JSON.stringify({ message: "Internal server error" }),
+      JSON.stringify({ message: "Internal server error", requestId: "req-approval-123" }),
       {
         status: 500,
         headers: { "content-type": "application/json" },
       },
     );
     await expect(readActionError(internal, "Action failed")).resolves.toBe(
-      "Action failed",
+      "Action failed (Reference: req-approval-123)",
     );
   });
 
