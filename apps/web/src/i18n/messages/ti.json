@@ -441,7 +441,7 @@
       "saving": "ግምገማ ይዕቀብ ኣሎ…",
       "approved": "ምርመራ ጸዲቑ",
       "rejected": "ምርመራ ተነጺጉ",
-      "failed": "እዚ ግምገማ ክውዳእ ኣይከኣለን። ኩነታት ዝርዝር ርአ እሞ እንደገና ፈትን።",
+      "failed": "ብቐጥታ ምጽዳቕ ክውዳእ ኣይከኣለን። ነቲ ዝርዝር ኣሐድስ እሞ እንደገና ፈትን።",
       "approve": "ኣጽድቕ",
       "reject": "ንጸግ",
       "unauthorized": "ነዚ ተግባር ክትፍጽም ፍቓድ የብልካን።",
@@ -462,7 +462,8 @@
       "directApprovalConfirmButton": "ኣጽድቕን መዝግብን",
       "directReasonRequired": "ብቐጥታ ቅድሚ ምጽዳቕ ምኽንያት የድሊ።",
       "closeDialog": "መስኮት ዕጸው",
-      "directApproved": "ብቐጥታ ምጽዳቕ ተመዝጊቡ።"
+      "directApproved": "ብትኽክል ጸዲቑ። እዚ ዝርዝር ሕጂ ተረጋጊጹ ካብ ሰልፊ ግምገማ ተወጊዱ።",
+      "approvalUnconfirmed": "ሰርቨር ምጽዳቕ ኣየረጋገጸን። ቅድሚ እንደገና ምፍታን ነቲ ሰልፊ ኣሐድስ።"
     },
     "commissionActions": {
       "failed": "ስራሕ ኮሚሽን ኣይተዓወተን",

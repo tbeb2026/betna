@@ -89,6 +89,6 @@ test("admin direct approval uses an accessible reason dialog", async ({ page, co
   await dialog.getByLabel("Reason for bypassing verifier review").fill("Manual identity check completed");
   await expect(dialog.getByRole("button", { name: "Approve and record" })).toBeEnabled();
   await dialog.getByRole("button", { name: "Approve and record" }).click();
-  await expect(page.getByRole("status")).toContainText("Direct approval recorded");
+  await expect(page.locator("p.form-success")).toContainText("listing is now verified");
   expect(directApprovalRequests).toBe(1);
 });

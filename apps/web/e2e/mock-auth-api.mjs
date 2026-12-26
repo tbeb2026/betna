@@ -195,7 +195,13 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     adminReviewDraft.status = "READY_FOR_REVIEW";
-    json(response, 200, { status: "APPROVED" });
+    json(response, 200, {
+      inspectionId: "inspection-1",
+      propertyId: "property-1",
+      inspectionStatus: "APPROVED",
+      propertyStatus: "VERIFIED",
+      notificationStatus: "QUEUED",
+    });
     return;
   }
   if (request.method === "GET" && url.pathname === "/owner/properties/taxonomy") {

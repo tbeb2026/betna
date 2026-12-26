@@ -1,4 +1,4 @@
-import { AdminReviewActions } from "../../../../features/verification/admin-review-actions";
+import { AdminReviewQueue } from "../../../../features/verification/admin-review-queue";
 import {
   getAdminReviewQueue,
   getEligibleVerifiers,
@@ -40,34 +40,19 @@ export default async function AdminVerificationPage({
       {queueResult.unavailable ? (
         <p className="form-error">{t("verificationUnavailable")}</p>
       ) : queue.length ? (
-        <div className="property-list">
-          {queue.map((inspection) => (
-            <article className="property-list-item" key={inspection.id}>
-              <div>
-                <p className="eyebrow">
-                  {inspection.status === "DRAFT"
-                    ? t("awaitingAssignment")
-                    : t("readyForReview")}
-                </p>
-                <h3>{inspection.property?.title ?? inspection.id}</h3>
-                <p className="form-help">
-                  {inspection.property?.category &&
-                  categoryT.has(inspection.property.category.toLowerCase())
-                    ? categoryT(inspection.property.category.toLowerCase())
-                    : t("verificationEyebrow")}
-                </p>
-              </div>
-              <AdminReviewActions
-                inspectionId={inspection.id}
-                status={inspection.status}
-                verifierId={inspection.verifierId}
-                eligibleVerifiers={
-                  eligibleByInspection.get(inspection.id) ?? []
-                }
-              />
-            </article>
-          ))}
-        </div>
+        <AdminReviewQueue
+          awaitingLabel={t("awaitingAssignment")}
+          readyLabel={t("readyForReview")}
+          items={queue.map((inspection) => ({
+            ...inspection,
+            categoryLabel:
+              inspection.property?.category &&
+              categoryT.has(inspection.property.category.toLowerCase())
+                ? categoryT(inspection.property.category.toLowerCase())
+                : t("verificationEyebrow"),
+            eligibleVerifiers: eligibleByInspection.get(inspection.id) ?? [],
+          }))}
+        />
       ) : (
         <p className="form-help">{t("emptyVerification")}</p>
       )}

@@ -441,7 +441,7 @@
       "saving": "Saving review…",
       "approved": "Inspection approved",
       "rejected": "Inspection rejected",
-      "failed": "We couldn't complete this review. Check the listing status and try again.",
+      "failed": "Direct approval could not be completed. Refresh the queue and try again.",
       "approve": "Approve",
       "reject": "Reject",
       "unauthorized": "You are not authorized to perform this action.",
@@ -462,7 +462,8 @@
       "directApprovalConfirmButton": "Approve and record",
       "directReasonRequired": "A reason is required before you can approve directly.",
       "closeDialog": "Close dialog",
-      "directApproved": "Direct approval recorded."
+      "directApproved": "Approved successfully. This listing is now verified and was removed from the review queue.",
+      "approvalUnconfirmed": "The server did not confirm approval. Refresh the queue before trying again."
     },
     "commissionActions": {
       "failed": "Commission action failed",
