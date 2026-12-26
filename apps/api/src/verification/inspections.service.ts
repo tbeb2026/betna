@@ -28,6 +28,16 @@ type Submission = {
 
 type NotificationEventInput = Parameters<NotificationService["enqueue"]>[0];
 
+export type DirectApprovalNotificationStatus = "QUEUED" | "DEFERRED" | "SKIPPED";
+
+export type DirectApprovalResult = {
+  inspectionId: string;
+  propertyId: string;
+  inspectionStatus: "APPROVED";
+  propertyStatus: "VERIFIED";
+  notificationStatus: DirectApprovalNotificationStatus;
+};
+
 @Injectable()
 export class InspectionsService {
   private readonly syncedEvidence = new Map<string, Set<string>>();
@@ -523,13 +533,13 @@ export class InspectionsService {
       const inspection = await this.findInspection(inspectionId, tx);
       if (inspection.status !== "DRAFT") {
         throw new ConflictException(
-          "Only draft inspections can be directly approved",
+          "This inspection has already been reviewed. Refresh the queue and try again.",
         );
       }
       const propertyStatus = inspection.property?.status;
       if (!["PENDING_REVIEW", "PENDING_INSPECTION"].includes(propertyStatus)) {
         throw new ConflictException(
-          "Direct approval is only available while the property is pending review or inspection",
+          "This listing is no longer awaiting verification. Refresh the queue and try again.",
         );
       }
       const inspectedAt = inspection.inspectedAt ?? new Date();
@@ -544,7 +554,9 @@ export class InspectionsService {
           })
         : null;
       if (transition && transition.count !== 1) {
-        throw new ConflictException("Inspection has already been reviewed");
+        throw new ConflictException(
+          "This inspection has already been reviewed. Refresh the queue and try again.",
+        );
       }
       if (!transition) {
         await tx.inspection.update({ where: { id: inspectionId }, data: inspectionData });
@@ -566,7 +578,9 @@ export class InspectionsService {
           })
         : null;
       if (propertyTransition && propertyTransition.count !== 1) {
-        throw new ConflictException("Property is no longer awaiting verification");
+        throw new ConflictException(
+          "This listing is no longer awaiting verification. Refresh the queue and try again.",
+        );
       }
       if (!propertyTransition && tx.property.update) {
         await tx.property.update({
@@ -588,7 +602,7 @@ export class InspectionsService {
       return this.findInspection(inspectionId, tx);
     });
 
-    await this.enqueueNotificationBestEffort("INSPECTION_DIRECT_APPROVED", async () => {
+    const notificationStatus = await this.enqueueNotificationBestEffort("INSPECTION_DIRECT_APPROVED", async () => {
       const recipients = await this.notificationRecipients({ ownerId: approved.property?.ownerId });
       return {
         type: "INSPECTION_DIRECT_APPROVED",
@@ -604,7 +618,13 @@ export class InspectionsService {
         channels: ["IN_APP", "EMAIL", "WHATSAPP"],
       };
     });
-    return approved;
+    return {
+      inspectionId,
+      propertyId: approved.propertyId,
+      inspectionStatus: "APPROVED",
+      propertyStatus: "VERIFIED",
+      notificationStatus,
+    } satisfies DirectApprovalResult;
   }
 
   private async findInspection(id: string, db: any = this.prisma) {
@@ -730,15 +750,17 @@ export class InspectionsService {
   private async enqueueNotificationBestEffort(
     event: string,
     build: () => Promise<NotificationEventInput>,
-  ) {
-    if (!this.notifications) return;
+  ): Promise<DirectApprovalNotificationStatus> {
+    if (!this.notifications) return "SKIPPED";
     try {
       await this.notifications.enqueue(await build());
+      return "QUEUED";
     } catch (error) {
       console.error("verification_notification_enqueue_failed", {
         event,
         error: error instanceof Error ? error.message : String(error),
       });
+      return "DEFERRED";
     }
   }
 
