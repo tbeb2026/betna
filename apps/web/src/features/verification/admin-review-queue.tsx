@@ -13,10 +13,16 @@ export function AdminReviewQueue({
   items,
   awaitingLabel,
   readyLabel,
+  emptyLabel,
+  unavailable = false,
+  unavailableLabel,
 }: {
   items: AdminReviewQueueItem[];
   awaitingLabel: string;
   readyLabel: string;
+  emptyLabel: string;
+  unavailable?: boolean;
+  unavailableLabel: string;
 }) {
   const [resultMessage, setResultMessage] = useState("");
 
@@ -27,26 +33,34 @@ export function AdminReviewQueue({
           {resultMessage}
         </p>
       ) : null}
-      <div className="property-list">
-        {items.map((inspection) => (
-          <article className="property-list-item" key={inspection.id}>
-            <div>
-              <p className="eyebrow">
-                {inspection.status === "DRAFT" ? awaitingLabel : readyLabel}
-              </p>
-              <h3>{inspection.property?.title ?? inspection.id}</h3>
-              <p className="form-help">{inspection.categoryLabel}</p>
-            </div>
-            <AdminReviewActions
-              inspectionId={inspection.id}
-              status={inspection.status}
-              verifierId={inspection.verifierId}
-              eligibleVerifiers={inspection.eligibleVerifiers}
-              onSuccess={setResultMessage}
-            />
-          </article>
-        ))}
-      </div>
+      {unavailable ? (
+        <p className="form-error" role="alert">
+          {unavailableLabel}
+        </p>
+      ) : items.length ? (
+        <div className="property-list">
+          {items.map((inspection) => (
+            <article className="property-list-item" key={inspection.id}>
+              <div>
+                <p className="eyebrow">
+                  {inspection.status === "DRAFT" ? awaitingLabel : readyLabel}
+                </p>
+                <h3>{inspection.property?.title ?? inspection.id}</h3>
+                <p className="form-help">{inspection.categoryLabel}</p>
+              </div>
+              <AdminReviewActions
+                inspectionId={inspection.id}
+                status={inspection.status}
+                verifierId={inspection.verifierId}
+                eligibleVerifiers={inspection.eligibleVerifiers}
+                onSuccess={setResultMessage}
+              />
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="form-help">{emptyLabel}</p>
+      )}
     </>
   );
 }

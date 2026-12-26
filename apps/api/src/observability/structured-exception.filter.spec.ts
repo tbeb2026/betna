@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { ConflictException } from "@nestjs/common";
 import { StructuredExceptionFilter } from "./structured-exception.filter";
 
 function makeHost(request: Record<string, unknown>) {
@@ -48,5 +49,27 @@ describe("StructuredExceptionFilter", () => {
 
     const response = json.mock.calls[0]?.[0];
     expect(response.requestId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("keeps the actionable message at the public response boundary", () => {
+    const filter = new StructuredExceptionFilter();
+    const { host, status, json } = makeHost({
+      method: "POST",
+      url: "/verification/inspections/inspection-1/direct-approve",
+      headers: {},
+    });
+
+    filter.catch(
+      new ConflictException("This listing is no longer awaiting verification."),
+      host,
+    );
+
+    expect(status).toHaveBeenCalledWith(409);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: 409,
+        message: "This listing is no longer awaiting verification.",
+      }),
+    );
   });
 });

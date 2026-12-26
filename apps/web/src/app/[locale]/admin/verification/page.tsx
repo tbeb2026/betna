@@ -37,25 +37,22 @@ export default async function AdminVerificationPage({
       <p className="eyebrow">{t("verificationEyebrow")}</p>
       <h2>{t("verificationTitle")}</h2>
       <p className="form-help">{t("verificationDescription")}</p>
-      {queueResult.unavailable ? (
-        <p className="form-error">{t("verificationUnavailable")}</p>
-      ) : queue.length ? (
-        <AdminReviewQueue
-          awaitingLabel={t("awaitingAssignment")}
-          readyLabel={t("readyForReview")}
-          items={queue.map((inspection) => ({
-            ...inspection,
-            categoryLabel:
-              inspection.property?.category &&
-              categoryT.has(inspection.property.category.toLowerCase())
-                ? categoryT(inspection.property.category.toLowerCase())
-                : t("verificationEyebrow"),
-            eligibleVerifiers: eligibleByInspection.get(inspection.id) ?? [],
-          }))}
-        />
-      ) : (
-        <p className="form-help">{t("emptyVerification")}</p>
-      )}
+      <AdminReviewQueue
+        awaitingLabel={t("awaitingAssignment")}
+        readyLabel={t("readyForReview")}
+        emptyLabel={t("emptyVerification")}
+        unavailable={queueResult.unavailable}
+        unavailableLabel={t("verificationUnavailable")}
+        items={queue.map((inspection) => ({
+          ...inspection,
+          categoryLabel:
+            inspection.property?.category &&
+            categoryT.has(inspection.property.category.toLowerCase())
+              ? categoryT(inspection.property.category.toLowerCase())
+              : t("verificationEyebrow"),
+          eligibleVerifiers: eligibleByInspection.get(inspection.id) ?? [],
+        }))}
+      />
     </div>
   );
 }

@@ -7,13 +7,11 @@ export async function readActionError(
   if (contentType.includes("application/json")) {
     try {
       const body = (await response.json()) as {
-        message?: string | string[];
-        error?: string;
-        requestId?: string;
+        message?: unknown;
+        error?: unknown;
+        requestId?: unknown;
       };
-      const message = Array.isArray(body.message)
-        ? body.message.join(" ")
-        : (body.message ?? body.error);
+      const message = readMessage(body.message) ?? readMessage(body.error);
       if (typeof message === "string" && message.trim()) {
         const normalized = message.trim();
         if (
@@ -33,4 +31,15 @@ export async function readActionError(
     }
   }
   return fallback;
+}
+
+function readMessage(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) {
+    return value.join(" ");
+  }
+  if (value && typeof value === "object") {
+    return readMessage((value as { message?: unknown }).message);
+  }
+  return undefined;
 }

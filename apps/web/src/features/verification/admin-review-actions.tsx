@@ -157,7 +157,7 @@ export function AdminReviewActions({
         body: JSON.stringify({ reason }),
       });
       if (!response.ok) {
-        throw new Error(await readActionError(response, response.status === 401 || response.status === 403 ? t("unauthorized") : t("failed")));
+        throw new Error(await readActionError(response, response.status === 401 || response.status === 403 ? t("unauthorized") : t("directApprovalFailed")));
       }
       const result = await response.json().catch(() => null);
       if (!isDirectApprovalResult(result)) {
@@ -168,7 +168,7 @@ export function AdminReviewActions({
       else showMessage(confirmation, "success");
       router.refresh();
     } catch (error) {
-      showMessage(error instanceof Error ? error.message : t("failed"), "error");
+      showMessage(error instanceof Error ? error.message : t("directApprovalFailed"), "error");
     } finally {
       setBusy(false);
     }

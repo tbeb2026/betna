@@ -31,7 +31,8 @@ export class StructuredExceptionFilter implements ExceptionFilter {
         : HttpStatus.INTERNAL_SERVER_ERROR;
     const body =
       exception instanceof HttpException ? exception.getResponse() : undefined;
-    const message = status >= 500 ? "Internal server error" : body;
+    const message =
+      status >= 500 ? "Internal server error" : this.publicMessage(body);
     const rawPath = request.originalUrl ?? request.url ?? "/";
     const path = rawPath.split(/[?#]/, 1)[0] || "/";
 
@@ -64,5 +65,23 @@ export class StructuredExceptionFilter implements ExceptionFilter {
     return candidate && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(candidate)
       ? candidate
       : randomUUID();
+  }
+
+  private publicMessage(body: unknown): string | string[] {
+    if (typeof body === "string") return body;
+    if (Array.isArray(body) && body.every((item) => typeof item === "string")) {
+      return body;
+    }
+    if (body && typeof body === "object") {
+      const nested = (body as { message?: unknown }).message;
+      if (typeof nested === "string") return nested;
+      if (
+        Array.isArray(nested) &&
+        nested.every((item) => typeof item === "string")
+      ) {
+        return nested;
+      }
+    }
+    return "Request failed";
   }
 }
